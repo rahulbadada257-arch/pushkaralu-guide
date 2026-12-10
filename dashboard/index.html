@@ -1,12 +1,30 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Pushkaralu Volunteer Dashboard</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0a3d52">
-<style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;font:15px system-ui,sans-serif;background:#f6efe6}.bar{display:flex;align-items:center;gap:10px;background:#0a3d52;color:#fff;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top))}.bar b{font-size:16px}.bar span{flex:1;font-size:12px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar button{border:0;border-radius:8px;background:#fff;color:#0a3d52;font-weight:700;padding:8px 12px;cursor:pointer}iframe{flex:1;width:100%;border:0}</style></head><body>
-<div class="bar"><b>Volunteer Dashboard</b><span id="who">Checking your access…</span><button onclick="logout()">Log out</button></div>
-<iframe id="portal" src="../index.html" allow="geolocation"></iframe>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pushkaralu Login</title></head>
+<body style="font-family:system-ui;max-width:320px;margin:40px auto;padding:0 16px">
+<h2>Volunteer / Admin Login</h2>
+<p><input id="user" placeholder="Username or email"></p>
+<p><input id="pass" type="password" placeholder="Password"></p>
+<button onclick="login()">Log in</button>
+<p id="msg"></p>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="../js/firebase.js"></script>
-<script>guard(["admin","volunteer"],function(u,r){document.getElementById("who").textContent=(u.email||"")+" ("+r+")"});</script>
+<script>
+var msg = document.getElementById("msg");
+if (location.search.indexOf("denied") > -1) msg.textContent = "This account has no access.";
+auth.onAuthStateChanged(async function(u) {
+  if (!u) return;
+  var r = await getRole(u);
+  if (r) location.replace(r === "admin" ? "admin.html" : "volunteer.html");
+  else { await auth.signOut(); msg.textContent = "This account has no access."; }
+});
+function login() {
+  auth.signInWithEmailAndPassword(emailFor(document.getElementById("user").value),
+    document.getElementById("pass").value)
+    .catch(function() { msg.textContent = "Wrong username or password."; });
+}
+</script>
 </body></html>
