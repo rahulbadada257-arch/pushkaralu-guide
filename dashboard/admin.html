@@ -1,12 +1,67 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Pushkaralu Admin Dashboard</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0a3d52">
-<style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;font:15px system-ui,sans-serif;background:#f6efe6}.bar{display:flex;align-items:center;gap:10px;background:#0a3d52;color:#fff;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top))}.bar b{font-size:16px}.bar span{flex:1;font-size:12px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar button{border:0;border-radius:8px;background:#fff;color:#0a3d52;font-weight:700;padding:8px 12px;cursor:pointer}iframe{flex:1;width:100%;border:0}</style></head><body>
-<div class="bar"><b>Admin Dashboard</b><span id="who">Checking your access…</span><button onclick="logout()">Log out</button></div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;font:15px system-ui,sans-serif;background:#f6efe6;color:#2a1b12}
+.bar{display:flex;align-items:center;gap:8px;background:#0a3d52;color:#fff;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));flex-wrap:wrap}.bar b{font-size:16px}.bar span{flex:1;font-size:12px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:80px}
+.bar button{border:0;border-radius:8px;background:rgba(255,255,255,.18);color:#fff;font-weight:700;padding:8px 12px;cursor:pointer}.bar button.on{background:#fff;color:#0a3d52}
+iframe{flex:1;width:100%;border:0}#mgr{flex:1;overflow:auto;padding:12px;display:none}
+#map{height:260px;border-radius:12px;border:1px solid #cdbfae;margin-bottom:10px}
+.card{background:#fff;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+label{display:block;font-weight:600;font-size:13px;margin:8px 0 3px}input,select{width:100%;padding:10px;border:1px solid #cdbfae;border-radius:8px;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btn{border:0;border-radius:8px;background:#0a3d52;color:#fff;font-weight:700;padding:11px 14px;cursor:pointer;margin:10px 6px 0 0}.btn.g{background:#e7ddd0;color:#2a1b12}.btn.r{background:#b3261e}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #eee}.row div{flex:1;min-width:0}.row small{display:block;color:#6b5a4d}.row .btn{margin:0;padding:7px 10px;font-size:13px}
+#msg{font-size:14px;min-height:20px;margin-top:6px;color:#b3261e}</style></head><body>
+<div class="bar"><b>Admin</b><span id="who">Checking your access…</span>
+<button id="t1" class="on" onclick="tab(1)">Portal</button><button id="t2" onclick="tab(2)">Manage map</button><button onclick="logout()">Log out</button></div>
 <iframe id="portal" src="../index.html" allow="geolocation"></iframe>
+<div id="mgr">
+ <div class="card"><b id="ftitle">Add a point</b>
+  <div class="note" style="font-size:13px;color:#6b5a4d;margin-top:4px">Tap the map to set the location, or type the coordinates.</div>
+  <div id="map"></div>
+  <label>Type</label><select id="f_type"></select>
+  <label>Name</label><input id="f_name" maxlength="80">
+  <div class="two"><div><label>Latitude</label><input id="f_lat" inputmode="decimal"></div><div><label>Longitude</label><input id="f_lng" inputmode="decimal"></div></div>
+  <label>Note (optional)</label><input id="f_note" maxlength="300">
+  <button class="btn" onclick="save()">Save</button><button class="btn g" onclick="resetForm()">New / Cancel</button>
+  <div id="msg"></div></div>
+ <div class="card"><b>All points</b><div id="list"></div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="../js/firebase.js"></script>
-<script>guard(["admin"],function(u,r){document.getElementById("who").textContent=(u.email||"")+" ("+r+")"});</script>
-</body></html>
+<script>
+var TYPES={ghat:"Ghat",water:"Drinking water",toilet:"Toilet",medical:"Medical camp",help:"Help desk",parking:"Parking",police:"Police",other:"Other"};
+var gh=[],fa=[],items=[],edit=null,map=null,layer=null,pin=null,U=null,$=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function say(t,ok){var m=$("msg");m.style.color=ok?"#1b7a3d":"#b3261e";m.textContent=t||""}
+$("f_type").innerHTML=Object.keys(TYPES).map(function(k){return '<option value="'+k+'">'+TYPES[k]+'</option>'}).join("");
+function tab(n){$("t1").className=n==1?"on":"";$("t2").className=n==2?"on":"";$("portal").style.display=n==1?"block":"none";$("mgr").style.display=n==2?"block":"none";
+ if(n==2){if(!map&&typeof L!=="undefined")initMap();if(map)setTimeout(function(){map.invalidateSize()},50)}}
+function initMap(){map=L.map("map").setView([17.0,81.772],14);
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"}).addTo(map);
+ layer=L.layerGroup().addTo(map);map.on("click",function(e){setLL(e.latlng.lat,e.latlng.lng)});drawMarkers()}
+function setLL(la,ln){$("f_lat").value=(+la).toFixed(6);$("f_lng").value=(+ln).toFixed(6);if(map){if(pin)map.removeLayer(pin);pin=L.marker([la,ln]).addTo(map)}}
+function drawMarkers(){if(!layer)return;layer.clearLayers();items.forEach(function(it,i){
+ L.circleMarker([it.lat,it.lng],{radius:it.type==="ghat"?9:6,color:"#fff",weight:2,fillColor:it.type==="ghat"?"#0a3d52":"#e07a00",fillOpacity:1}).addTo(layer).bindTooltip(it.name||"").on("click",function(){startEdit(i)})})}
+function render(){items=gh.concat(fa).filter(function(x){return isFinite(x.lat)&&isFinite(x.lng)});
+ items.sort(function(a,b){return (a.type===b.type?0:a.type==="ghat"?-1:b.type==="ghat"?1:a.type<b.type?-1:1)||String(a.name).localeCompare(String(b.name))});
+ $("list").innerHTML=items.length?items.map(function(it,i){return '<div class="row"><div><b>'+esc(it.name)+'</b><small>'+esc(TYPES[it.type]||it.type)+' · '+(+it.lat).toFixed(5)+', '+(+it.lng).toFixed(5)+'</small></div><button class="btn g" onclick="startEdit('+i+')">Edit</button><button class="btn r" onclick="del('+i+')">Delete</button></div>'}).join(""):'<div style="color:#6b5a4d;padding-top:8px">No points yet.</div>';
+ drawMarkers()}
+function startEdit(i){var it=items[i];edit=it;$("ftitle").textContent="Edit: "+it.name;$("f_type").value=TYPES[it.type]?it.type:"other";$("f_name").value=it.name||"";$("f_note").value=it.note||"";setLL(it.lat,it.lng);if(map)map.setView([it.lat,it.lng],17);say("");$("mgr").scrollTop=0}
+function resetForm(){edit=null;$("ftitle").textContent="Add a point";["f_name","f_lat","f_lng","f_note"].forEach(function(i){$(i).value=""});if(map&&pin){map.removeLayer(pin);pin=null}say("")}
+function save(){var type=$("f_type").value,name=$("f_name").value.trim(),la=parseFloat($("f_lat").value),ln=parseFloat($("f_lng").value),note=$("f_note").value.trim();
+ if(!name){say("Enter a name.");return}if(!isFinite(la)||!isFinite(ln)||Math.abs(la)>90||Math.abs(ln)>180){say("Tap the map or enter valid coordinates.");return}
+ if(!navigator.onLine){say("Saving needs internet.");return}
+ var col=type==="ghat"?"ghats":"facilities",doc=type==="ghat"?{name:name,lat:la,lng:ln}:{type:type,name:name,lat:la,lng:ln,note:note,t:Date.now()},p;
+ if(edit&&edit.col===col)p=db.collection(col).doc(edit.id).set(doc,{merge:true});
+ else{if(col==="ghats")doc.order=gh.length+1;else{doc.area="";doc.st="open";doc.createdBy=U.uid}
+  p=db.collection(col).add(doc).then(function(){return edit?db.collection(edit.col).doc(edit.id).delete():0})}
+ p.then(function(){say("Saved.",true);resetForm()}).catch(function(e){say("Could not save: "+(e&&e.code==="permission-denied"?"no permission.":"try again."))})}
+function del(i){var it=items[i];if(!confirm('Delete "'+it.name+'"?'))return;db.collection(it.col).doc(it.id).delete().then(function(){if(edit&&edit.id===it.id)resetForm()}).catch(function(){say("Could not delete.")})}
+guard(["admin"],function(u,r){U=u;$("who").textContent=(u.email||"")+" ("+r+")";
+ db.collection("ghats").onSnapshot(function(s){gh=s.docs.map(function(d){return Object.assign({id:d.id,col:"ghats",type:"ghat"},d.data())});render()},function(){say("Could not load ghats.")});
+ db.collection("facilities").onSnapshot(function(s){fa=s.docs.map(function(d){var x=d.data();return Object.assign({id:d.id,col:"facilities"},x,{type:x.type||"other"})});render()},function(){say("Could not load facilities.")})});
+</script></body></html>
