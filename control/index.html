@@ -48,12 +48,13 @@ main{padding:8px}
 <a class="portal" href="../index.html">Pilgrim? Open the portal, no login</a></div></div>
 <div id="app" hidden>
 <nav><button data-tab="home" class="on">🗺️ Command</button><button data-tab="ghats">🌊 Ghats</button><button data-tab="reports">🚑 Injuries</button><button data-tab="admin" id="vtab" hidden>👥 Volunteers</button></nav>
+<div id="share" class="card" hidden style="margin:8px"><label><input type="checkbox" id="shr" style="width:auto"> Share my live location with the admins</label><div class="note" id="shs" style="color:#9fb0dd">Not sharing. Keep this page open while sharing.</div></div>
 <main>
 <section id="tab-home"><div id="alert" class="row"></div><div id="stats"></div>
 <div class="command">
 <div class="side" style="order:0"><div class="card"><b>Alerts feed</b><div id="feed"></div></div><div class="card"><b>Injuries by type</b><div id="bars"></div></div></div>
 <div><div id="map"></div>
-<p><label><input type="checkbox" id="lg" checked>Ghats</label> <label><input type="checkbox" id="lp" checked>Pins</label> <label><input type="checkbox" id="lr" checked>Reports</label></p>
+<p><label><input type="checkbox" id="lg" checked>Ghats</label> <label><input type="checkbox" id="lp" checked>Pins</label> <label><input type="checkbox" id="lr" checked>Reports</label> <label><input type="checkbox" id="lv" checked>Volunteers</label></p>
 <details class="card"><summary>Add a pin (tap the map first)</summary><select id="type"><option value="help">Help desk</option><option value="medical">Medical</option><option value="water">Water</option><option value="toilet">Toilet</option><option value="police">Police</option><option value="parking">Parking</option><option value="other">Other</option></select>
 <input id="name" placeholder="Name"> <button id="add">Add pin</button></details></div>
 <div class="side"><div class="card"><b>Ghat status</b><div id="donut"><span id="total">0</span></div><div id="legend"></div></div><div class="card"><b>Crowd level by ghat</b><div id="cols"></div></div></div>
@@ -70,7 +71,7 @@ main{padding:8px}
 firebase.initializeApp({apiKey:"AIzaSyDubQdKKO_NATLvkYcBIdxpalZo15yfDrM",authDomain:"godavari-pushkaralu-guide-2.firebaseapp.com",projectId:"godavari-pushkaralu-guide-2",appId:"1:423579810950:web:f4b9c70d69c02845476507"});
 const auth=firebase.auth(),db=firebase.firestore(),$=id=>document.getElementById(id);
 db.enablePersistence().catch(()=>{});
-let role,map,spot,layer,data={facilities:[],reports:[],cases:[]};
+let role,map,spot,layer,data={facilities:[],reports:[],cases:[],locs:[]},myName="",vusers=[],wid=null,lastW=0,wake=null;
 const G=[["Kotilingala Ghat Extension 1 – Chinthalamma",17.018056,81.769889],["Pushkar Ghat Extension",17.008278,81.767083],["Pushkar Ghat",17.006722,81.767028],["Markandeya Ghat",17.002389,81.767278],["Vigram Ghat",16.996111,81.769722],["Kumari Talkies Sand Ramp Ghat",16.994583,81.770806],["Visweswara Ghat",16.991972,81.772861],["Subbayamma Ghat",16.980917,81.781417]];
 
 function el(tag,text,parent,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
@@ -79,13 +80,13 @@ function go(x,parent){const a=el("a"," Navigate ",parent);a.href="https://www.go
 
 async function getRole(u){
   const d=await db.collection("users").doc(u.uid).get();
-  if(d.exists){const x=d.data();return x.active!==false&&["admin","volunteer"].includes(x.role)?x.role:null}
+  if(d.exists){const x=d.data();myName=x.name||"";return x.active!==false&&["admin","volunteer"].includes(x.role)?x.role:null}
   return (await db.collection("volunteers").doc(u.uid).get()).exists?"volunteer":null;
 }
 
 $("in").onclick=()=>{let x=$("user").value.trim();if(!x.includes("@"))x+="@volunteer.pushkaralu.app";
   auth.signInWithEmailAndPassword(x,$("pass").value).catch(()=>$("msg").textContent="Wrong username or password.")};
-$("out").onclick=()=>auth.signOut().then(()=>location.reload());
+$("out").onclick=async()=>{try{await stopShare()}catch(e){}await auth.signOut();location.reload()};
 
 auth.onAuthStateChanged(async u=>{
   if(!u)return;
@@ -93,14 +94,52 @@ auth.onAuthStateChanged(async u=>{
   if(!role){$("msg").textContent="This account has no access.";return auth.signOut()}
   $("login").hidden=true;$("app").hidden=$("out").hidden=false;
   $("title").textContent=role==="admin"?"Admin dashboard":"Volunteer dashboard";
+  $("share").hidden=role!=="volunteer";
   start();
 });
+
+function ago(t){const m=Math.round((Date.now()-t)/6e4);return m<1?"just now":m<60?m+" min ago":Math.round(m/60)+" h ago"}
+function renderVols(){
+  const box=$("vols");box.textContent="";
+  if(!vusers.length){el("p","No volunteers yet. Add them in Firebase: Authentication, then Firestore users with role volunteer.",box);return}
+  vusers.forEach(d=>{
+    const v=d.data(),l=data.locs.find(x=>x.id===d.id),fresh=l&&Date.now()-l.t<6e5;
+    const r=el("div","",box,"row "+(v.active===false?"red":fresh?"green":l?"yellow":""));
+    el("b",(v.name||d.id)+(v.active===false?" (blocked)":""),r);
+    el("div","Phone: "+(v.phone||"not added"),r);
+    el("div",l?"Location: "+ago(l.t)+", accuracy "+(l.acc||"?")+" m"+(fresh?"":" (old)"):"Location: not sharing",r);
+    btn(v.active===false?"Allow":"Block",r,()=>d.ref.update({active:v.active===false}));
+    if(l){btn("Show on map",r,async()=>{document.querySelector("[data-tab=home]").click();map.setView([l.lat,l.lng],17)});go(l,r)}
+    if(v.phone){const a=el("a"," Call ",r);a.href="tel:"+v.phone}
+  })
+}
+function shareStatus(m){$("shs").textContent=m}
+function startShare(){
+  if(!navigator.geolocation){shareStatus("GPS is not available on this device.");$("shr").checked=false;return}
+  shareStatus("Finding your location...");
+  wid=navigator.geolocation.watchPosition(p=>{
+    const n=Date.now();if(n-lastW<30000)return;lastW=n;
+    const u=auth.currentUser;if(!u)return;
+    db.collection("locations").doc(u.uid).set({uid:u.uid,name:myName||(u.email||"").split("@")[0],lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy),t:n})
+      .then(()=>shareStatus("Sharing. Last sent "+new Date(n).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+". Keep this page open."))
+      .catch(e=>shareStatus("Could not send: "+e.message))
+  },()=>{shareStatus("Location is blocked. Allow location for this site in the browser.");$("shr").checked=false;stopShare()},{enableHighAccuracy:true,maximumAge:10000,timeout:30000});
+  if(navigator.wakeLock)navigator.wakeLock.request("screen").then(l=>wake=l).catch(()=>{})
+}
+async function stopShare(){
+  if(wid!=null){navigator.geolocation.clearWatch(wid);wid=null}
+  if(wake){wake.release().catch(()=>{});wake=null}
+  shareStatus("Not sharing.");
+  if(auth.currentUser&&role==="volunteer")await db.collection("locations").doc(auth.currentUser.uid).delete().catch(()=>{})
+}
+$("shr").onchange=()=>$("shr").checked?startShare():stopShare();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&wid!=null&&navigator.wakeLock)navigator.wakeLock.request("screen").then(l=>wake=l).catch(()=>{})});
 
 function filter(){const q=$("search").value.toLowerCase();for(const e of $("ghats").children)e.hidden=!e.textContent.toLowerCase().includes(q)}
 $("search").oninput=filter;
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>document.querySelectorAll("nav button").forEach(o=>{o.classList.toggle("on",o===b);$("tab-"+o.dataset.tab).hidden=o!==b})||tabbed());
 function tabbed(){if(map)map.invalidateSize()}
-["lg","lp","lr"].forEach(i=>$(i).onchange=()=>draw());
+["lg","lp","lr","lv"].forEach(i=>$(i).onchange=()=>draw());
 
 setInterval(()=>$("clock").textContent=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),1000);
 function start(){
@@ -116,9 +155,8 @@ function start(){
   watch("reports",db.collection("reports").where("t",">",Date.now()-18e5));
   watch("cases",db.collection("cases").orderBy("t","desc").limit(30));
   setInterval(draw,60000);draw();
-  if(role==="admin"){$("vtab").hidden=false;db.collection("users").where("role","==","volunteer").onSnapshot(s=>{
-    $("vols").textContent="";s.forEach(d=>{const v=d.data(),r=el("div",(v.name||d.id)+(v.active===false?" (blocked) ":" "),$("vols"),"row");
-      btn(v.active===false?"Allow":"Block",r,()=>d.ref.update({active:v.active===false}))})})}
+  if(role==="admin"){$("vtab").hidden=false;watch("locs",db.collection("locations"));
+    db.collection("users").where("role","==","volunteer").onSnapshot(s=>{vusers=s.docs;renderVols()},e=>alert("users: "+e.message))}
 }
 
 $("add").onclick=()=>{
@@ -161,6 +199,7 @@ function draw(){
   });
   data.facilities.forEach(f=>{mark(f,"#33c3ff",f.type+": "+f.name,"lp");
     const r=el("div",f.type+": "+f.name+" ",$("ghats"),"row");go(f,r);btn("Delete",r,async()=>{if(confirm("Delete "+f.name+"?"))await db.collection("facilities").doc(f.id).delete()})});
+  if(role==="admin")data.locs.forEach(l=>{const f=Date.now()-l.t<6e5;mark(l,f?"#ff8a1f":"#8a94b0","Volunteer: "+(l.name||"?")+", "+ago(l.t),"lv")});
   data.cases.forEach(c=>{const isNew=c.st==="New",r=el("div",c.ty+" × "+c.n+" near "+c.g+(c.ok?"":" (not responding)")+(c.note?". "+c.note:"")+" ",$("reports"),"row "+(isNew?"red":"green"));
     if(isNew)mark(c,"#d96bff",c.ty,"lr");go(c,r);
     btn(isNew?"Mark help sent":"Reopen",r,()=>db.collection("cases").doc(c.id).update({st:isNew?"Help sent":"New"}))});
@@ -170,6 +209,7 @@ function draw(){
   const news=[...data.cases.map(c=>[c.t,c.ty+" near "+c.g]),...data.reports.map(r=>[r.t,(G[r.g]||["Ghat"])[0]+" reported "+["","safe","busy","full"][r.l]])];
   news.sort((a,b)=>b[0]-a[0]).slice(0,6).forEach(([t,m])=>el("div",new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+"  "+m,$("feed"),"row"));
   if(!news.length)el("p","No updates yet.",$("feed"));
+  if(role==="admin")renderVols();
   filter();
 }
 </script>
