@@ -3,6 +3,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&family=Noto+Sans+Telugu:wght@400;700&family=Noto+Sans+Devanagari:wght@400;700&family=Noto+Sans+Tamil:wght@400;700&family=Noto+Sans+Oriya:wght@400;700&family=Noto+Sans+Kannada:wght@400;700&family=Noto+Sans+Malayalam:wght@400;700&family=Noto+Sans+Gujarati:wght@400;700&family=Noto+Sans+Gurmukhi:wght@400;700&family=Noto+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="nav/engine.js"></script>
+<script src="nav/offline-nav.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -261,7 +263,7 @@ function offlineMapHTML(){
   det=`<div class="card"><div class="row"><b>${SYM[f[0]]?SYM[f[0]][0]:""} ${esc(f[1])}</b><span class="pill ${f[4]==="manual"?"a":"g"}">${t(f[0]==="help"?"helpd":f[0])}</span></div><div class="note">${f[8]?esc(f[8])+" · ":""}${f[7]?esc(f[7]):""}</div><div class="note">${srcl(f)} · ${f[2].toFixed(5)}, ${f[3].toFixed(5)}</div><div class="row"><a class="nav" href="#" onclick="route(${f[2]},${f[3]});return false">${t("rt")}</a><span class="note" style="margin:0">${sr.length?t("savedroute")+" · "+esc(sr[0].gn):t("norouteoff")}</span></div></div>`}
  return `<div class="note" style="margin:6px 0 2px">${t("offmap")}</div>${svg}${det}${sel?dirHTML(sel.la,sel.ln):`<div class="note">Tap a ghat or a point to see its direction from you.</div>`}`}
 const TK="pg_tiles";function tilesReady(){try{return !!localStorage.getItem(TK)}catch(e){return false}}
-function map(){return ((navigator.onLine||(tilesReady()&&typeof L!=="undefined"))?'<div id="lmap"></div>':offlineMapHTML())+legendHTML()}
+function map(){return ((navigator.onLine||(tilesReady()&&typeof L!=="undefined")||(window.PGNav&&PGNav.ready()&&typeof L!=="undefined"))?'<div id="lmap"></div>':offlineMapHTML())+legendHTML()}
 /* PASTE YOUR FIREBASE CONFIG HERE (Firebase console > Project settings > Your apps > Web) */
 const firebaseConfig={apiKey:"AIzaSyDubQdKKO_NATLvkYcBIdxpalZo15yfDrM",authDomain:"godavari-pushkaralu-guide-2.firebaseapp.com",projectId:"godavari-pushkaralu-guide-2",storageBucket:"godavari-pushkaralu-guide-2.firebasestorage.app",messagingSenderId:"423579810950",appId:"1:423579810950:web:f4b9c70d69c02845476507"};
 let DB=null,AUTH=null;try{if(typeof firebase!=="undefined"&&firebaseConfig.apiKey!=="YOUR_API_KEY"){firebase.initializeApp(firebaseConfig);DB=firebase.firestore();try{AUTH=firebase.auth()}catch(e){AUTH=null}}}catch(e){DB=null;AUTH=null}
@@ -290,24 +292,25 @@ function symIcon(f){const [s,c]=SYM[f[0]]||["•","#607080"];const man=f[4]==="m
 let LM=null;
 function initMap(){const el=document.getElementById("lmap");if(LM){LM.remove();LM=null}if(!el||typeof L==="undefined")return;
 const inj=tab==="inj",add=tab==="add",ap=add&&ADD.lat!==""&&isFinite(parseFloat(ADD.lat))&&isFinite(parseFloat(ADD.lng));const ctr=inj&&IJ.pos?[IJ.pos.lat,IJ.pos.lng]:ap?[+ADD.lat,+ADD.lng]:[me.lat,me.lng];LM=L.map(el).setView(ctr,14);if(add)LM.on("click",e=>{ADD.lat=+e.latlng.lat.toFixed(6);ADD.lng=+e.latlng.lng.toFixed(6);ADD.m=t("mapset");draw()});
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,maxNativeZoom:navigator.onLine?19:16,crossOrigin:true,attribution:"&copy; OpenStreetMap"}).addTo(LM);
+if(window.PGNav)PGNav.addBase(LM);else L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,maxNativeZoom:navigator.onLine?19:16,crossOrigin:true,attribution:"&copy; OpenStreetMap"}).addTo(LM);
 {const LC=L.control({position:"topleft"});LC.onAdd=function(){const b=L.DomUtil.create("button","");b.innerHTML="\ud83d\udccd";b.title="My location";b.style.cssText="width:36px;height:36px;font-size:18px;background:#fff;border:2px solid rgba(0,0,0,.3);border-radius:6px;cursor:pointer";L.DomEvent.disableClickPropagation(b);b.onclick=function(){geo()};return b};LC.addTo(LM)}
 const fs=add?AF():inj?AF().filter(f=>f[0]==="medical"):flt==="all"?AF():AF().filter(f=>f[0]===flt);
 fs.forEach(f=>L.marker([f[2],f[3]],{icon:symIcon(f),title:f[1]}).addTo(LM).bindPopup("<b>"+esc(f[1])+"</b><br>"+t(f[0]==="help"?"helpd":f[0])+" · "+srcl(f)+dirTxt(f[2],f[3])+"<br><a href=\"#\" onclick=\"route("+f[2]+","+f[3]+");return false\">Route</a> \u00b7 <a href=\""+nav(f[2],f[3])+"\" target=\"_blank\" rel=\"noopener\">"+t("nav")+" →</a>"));
-G.forEach((g,i)=>{const c=cls(status(i));L.circleMarker([g[1],g[2]],{radius:11,color:"#fff",weight:2,fillColor:getComputedStyle(document.documentElement).getPropertyValue("--"+c).trim()||"#999",fillOpacity:1}).addTo(LM).bindPopup("<b>"+g[0]+"</b><br>"+lbl(status(i))+dirTxt(g[1],g[2])+"<br><a href=\"#\" onclick=\"route("+g[1]+","+g[2]+");return false\">Route</a> \u00b7 <a href=\""+nav(g[1],g[2])+"\" target=\"_blank\" rel=\"noopener\">Navigate \u2192</a>")});
+(window.PGNav&&PGNav.hasGhats()&&DS!=="official"?PGNav.addGhats(LM):G).forEach((g,i)=>{const c=cls(status(i));L.circleMarker([g[1],g[2]],{radius:11,color:"#fff",weight:2,fillColor:getComputedStyle(document.documentElement).getPropertyValue("--"+c).trim()||"#999",fillOpacity:1}).addTo(LM).bindPopup("<b>"+g[0]+"</b><br>"+lbl(status(i))+dirTxt(g[1],g[2])+"<br><a href=\"#\" onclick=\"route("+g[1]+","+g[2]+");return false\">Route</a> \u00b7 <a href=\""+nav(g[1],g[2])+"\" target=\"_blank\" rel=\"noopener\">Navigate \u2192</a>")});
 if(ap)L.marker([+ADD.lat,+ADD.lng],{icon:L.divIcon({className:"",iconSize:[30,30],iconAnchor:[15,28],html:'<div class="pin">📍</div>'})}).addTo(LM);
-L.circleMarker([me.lat,me.lng],{radius:7,color:"#fff",weight:3,fillColor:"#1a73e8",fillOpacity:1}).addTo(LM);if(inj){C.filter(c=>c.st==="New").forEach(c=>L.marker([c.lat,c.lng],{icon:L.divIcon({html:"🆘",className:"",iconSize:[26,26]})}).addTo(LM).bindPopup("<b>"+esc(c.ty)+" · "+c.n+"</b><br><a href=\""+nav2(c.lat,c.lng,"walking")+"\" target=\"_blank\" rel=\"noopener\">"+t("nav")+" →</a>"));if(IJ.pos)L.marker([IJ.pos.lat,IJ.pos.lng],{icon:L.divIcon({html:"🆘",className:"",iconSize:[26,26]})}).addTo(LM)}
-if(RT){const gj=L.geoJSON(RT,{style:{color:RT.fb?"#d63b3b":"#1a73e8",weight:5,opacity:.85,dashArray:RT.fb?"8 8":null}}).addTo(LM);try{LM.fitBounds(gj.getBounds(),{padding:[30,30]})}catch(e){}}}
+if(window.PGNav)PGNav.dot(LM);else L.circleMarker([me.lat,me.lng],{radius:7,color:"#fff",weight:3,fillColor:"#1a73e8",fillOpacity:1}).addTo(LM);if(inj){C.filter(c=>c.st==="New").forEach(c=>L.marker([c.lat,c.lng],{icon:L.divIcon({html:"🆘",className:"",iconSize:[26,26]})}).addTo(LM).bindPopup("<b>"+esc(c.ty)+" · "+c.n+"</b><br><a href=\""+nav2(c.lat,c.lng,"walking")+"\" target=\"_blank\" rel=\"noopener\">"+t("nav")+" →</a>"));if(IJ.pos)L.marker([IJ.pos.lat,IJ.pos.lng],{icon:L.divIcon({html:"🆘",className:"",iconSize:[26,26]})}).addTo(LM)}
+if(window.PGNav)PGNav.decorate(LM);if(RT){const gj=L.geoJSON(RT,{style:{color:RT.fb?"#d63b3b":"#1a73e8",weight:5,opacity:.85,dashArray:RT.fb?"8 8":null}}).addTo(LM);try{LM.fitBounds(gj.getBounds(),{padding:[30,30]})}catch(e){}}}
 const dsmsg=()=>DS==="official"?"Official government data loaded.":t("demo")+(O.length?" Faded points: OpenStreetMap, unverified.":"");
 const nn=(g,ty)=>AF().filter(f=>f[0]===ty).map(f=>({f,d:hav(g[1],g[2],f[2],f[3])})).sort((a,b)=>a.d-b.d)[0];
 const pk=g=>{const p=nn(g,"parking"),a=[["water","💧"],["toilet","🚻"],["medical","🏥"]].map(([ty,i])=>{const n=nn(g,ty);return n?i+" "+fd(n.d):""}).filter(Boolean).join(" · ");return(a?`<div class="note">${a}</div>`:"")+(p?`<div class="note">🅿️ ${esc(p.f[1])} · ${fd(p.d)} (${srcl(p.f)}) · <a class="nav" href="${nav(p.f[2],p.f[3])}" target="_blank" rel="noopener">${t("nav")}</a></div>`:"")};
 const nav2=(la,ln,m,fa,fo)=>`https://www.google.com/maps/dir/?api=1${fa!=null?`&origin=${fa},${fo}`:""}&destination=${la},${ln}&travelmode=${m||"walking"}`;
-function getMe(cb){if(!navigator.geolocation){msg=t("locfail");draw();return}msg="Finding your location\u2026";draw();navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};HAVE=true;msg="";cb()},()=>{msg=t("locfail")+" (Turn on Location, allow it for this site, and try outdoors.)";draw()},{enableHighAccuracy:true,timeout:30000,maximumAge:60000})}
-async function route(la,ln,fa,fo,mode){if(fa==null&&!HAVE)return getMe(()=>route(la,ln,fa,fo,mode));if(!navigator.onLine){const s=savedRoute(la,ln);if(s){RT={type:"LineString",coordinates:s.c};msg=t("savedroute")+": "+s.gn+" · "+fd(s.km)+" · ~"+s.min+" "+t("min")+" · "+t("dlon")+" "+fmtDate(OFF.meta.savedAt)}else{if(!HAVE){return getMe(()=>route(la,ln,fa,fo,mode))}RT={type:"LineString",coordinates:[[me.lng,me.lat],[ln,la]],fb:1};const b=bearing(me.lat,me.lng,la,ln),N=["N","NE","E","SE","S","SW","W","NW"];msg="Offline: straight line only (no road route). "+fd(hav(me.lat,me.lng,la,ln))+" to the "+N[Math.round(b/45)%8]+" ("+Math.round(b)+"\u00b0). Follow the red dashed line."}draw();return}if(fa==null){fa=me.lat;fo=me.lng}msg="Finding route…";draw();try{const r=await fetch(`https://router.project-osrm.org/route/v1/${mode==="driving"?"driving":"foot"}/${fo},${fa};${ln},${la}?overview=full&geometries=geojson`);const x=(await r.json()).routes[0];RT=x.geometry;msg=(mode==="driving"?"Drive: ":"Walk: ")+fd(x.distance/1000)+" · about "+Math.round(x.duration/60)+" min"}catch(e){RT={type:"LineString",coordinates:[[fo,fa],[ln,la]],fb:1};msg="Straight line shown (route service unavailable). Use Navigate for turn-by-turn."}draw()}
+function getMe(cb){if(!navigator.geolocation){msg=t("locfail");draw();return}msg="Finding your location\u2026";draw();navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};HAVE=true;window.PGNav&&PGNav.noteFix(p);msg="";cb()},()=>{msg=t("locfail")+" (Turn on Location, allow it for this site, and try outdoors.)";draw()},{enableHighAccuracy:true,timeout:30000,maximumAge:60000})}
+async function route(la,ln,fa,fo,mode){if(fa==null&&!HAVE)return getMe(()=>route(la,ln,fa,fo,mode));if(window.PGNav){const o=PGNav.routeTo(la,ln,fa==null?me.lat:fa,fa==null?me.lng:fo,mode);if(o){RT={type:"LineString",coordinates:o.coords};msg=o.msg;draw();return}}return route_orig(la,ln,fa,fo,mode)}
+async function route_orig(la,ln,fa,fo,mode){if(fa==null&&!HAVE)return getMe(()=>route(la,ln,fa,fo,mode));if(!navigator.onLine){const s=savedRoute(la,ln);if(s){RT={type:"LineString",coordinates:s.c};msg=t("savedroute")+": "+s.gn+" · "+fd(s.km)+" · ~"+s.min+" "+t("min")+" · "+t("dlon")+" "+fmtDate(OFF.meta.savedAt)}else{if(!HAVE){return getMe(()=>route(la,ln,fa,fo,mode))}RT={type:"LineString",coordinates:[[me.lng,me.lat],[ln,la]],fb:1};const b=bearing(me.lat,me.lng,la,ln),N=["N","NE","E","SE","S","SW","W","NW"];msg="Offline: straight line only (no road route). "+fd(hav(me.lat,me.lng,la,ln))+" to the "+N[Math.round(b/45)%8]+" ("+Math.round(b)+"\u00b0). Follow the red dashed line."}draw();return}if(fa==null){fa=me.lat;fo=me.lng}msg="Finding route…";draw();try{const r=await fetch(`https://router.project-osrm.org/route/v1/${mode==="driving"?"driving":"foot"}/${fo},${fa};${ln},${la}?overview=full&geometries=geojson`);const x=(await r.json()).routes[0];RT=x.geometry;msg=(mode==="driving"?"Drive: ":"Walk: ")+fd(x.distance/1000)+" · about "+Math.round(x.duration/60)+" min"}catch(e){RT={type:"LineString",coordinates:[[fo,fa],[ln,la]],fb:1};msg="Straight line shown (route service unavailable). Use Navigate for turn-by-turn."}draw()}
 async function loadOSM(la,ln,rad){if(!navigator.onLine)return;const q='[out:json][timeout:25];nwr(around:'+rad+','+la+','+ln+')[amenity~"^(toilets|drinking_water|hospital|clinic|parking)$"];out center 250;';try{const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(q)});const j=await r.json(),M={toilets:"toilet",drinking_water:"water",hospital:"medical",clinic:"medical",parking:"parking"},D={toilet:"Toilets",water:"Drinking water",medical:"Medical facility",parking:"Parking"};const n=j.elements.map(e=>{const k=M[e.tags.amenity],y=e.lat??(e.center&&e.center.lat),x=e.lon??(e.center&&e.center.lon);return k&&y&&x?[k,e.tags.name||D[k],y,x,"osm",e.tags.amenity==="hospital"?"hospital":e.tags.amenity==="clinic"?"clinic":"",e.tags.phone||e.tags["contact:phone"]||""]:null}).filter(Boolean).filter(a=>!O.some(b=>b[0]===a[0]&&b[2]===a[2]&&b[3]===a[3]));O=O.concat(n);draw()}catch(e){}}
 async function loadData(){try{const r=await fetch("pushkaralu-data.json",{cache:"no-store"});if(!r.ok)return;const d=await r.json();let ok=0;if(d.ghats&&d.ghats.length){G=d.ghats.map(x=>[x.name,x.lat,x.lng]);ok=1}if(d.facilities&&d.facilities.length){F=d.facilities.map(x=>[x.type,x.name,x.lat,x.lng,"gov",x.kind||(x.type==="medical"?"camp":""),x.phone||"",x.address||"",x.ghat||""]);ok=1}if(ok){DS="official";draw()}}catch(e){}}
 function ghats(){const o=G.map((g,i)=>({i,g,d:dist(g[1],g[2]),a:status(i)})).sort((x,y)=>x.d-y.d);
-return (navigator.onLine?"":livebanner())+map()+`<button class="btn" style="margin:8px 0" onclick="geo()">${t("loc")}</button><div class="note">${msg}</div>`+o.map(x=>{let h="";if(cls(x.a)==="r"){const alt=G.map((g,j)=>({j,g,d:hav(x.g[1],x.g[2],g[1],g[2]),a:status(j)})).filter(y=>y.j!==x.i&&(cls(y.a)==="g"||cls(y.a)==="a")).sort((p,q)=>p.d-q.d)[0];if(alt)h=`<div class="note">${t("try")}: <b>${alt.g[0]}</b> (${fd(alt.d)}, ${lbl(alt.a)}) · <a class="nav" href="${nav(alt.g[1],alt.g[2])}" target="_blank" rel="noopener">${t("nav")}</a></div>`}
+return (navigator.onLine?"":livebanner())+(window.PGNav?PGNav.panelHTML():"")+map()+`<button class="btn" style="margin:8px 0" onclick="geo()">${t("loc")}</button><div class="note">${msg}</div>`+o.map(x=>{let h="";if(cls(x.a)==="r"){const alt=G.map((g,j)=>({j,g,d:hav(x.g[1],x.g[2],g[1],g[2]),a:status(j)})).filter(y=>y.j!==x.i&&(cls(y.a)==="g"||cls(y.a)==="a")).sort((p,q)=>p.d-q.d)[0];if(alt)h=`<div class="note">${t("try")}: <b>${alt.g[0]}</b> (${fd(alt.d)}, ${lbl(alt.a)}) · <a class="nav" href="${nav(alt.g[1],alt.g[2])}" target="_blank" rel="noopener">${t("nav")}</a></div>`}
 return `<div class="card" style="border-left:6px solid ${col(cls(x.a))}"><div class="row"><b>${x.i+1}. ${x.g[0]}</b><span class="pill ${cls(x.a)}">${lbl(x.a)}</span></div><div class="row note"><span>${fd(x.d)}</span><span><a class="nav" href="#" onclick="route(${x.g[1]},${x.g[2]});return false">${t("rt")}</a> · <a class="nav" href="${nav(x.g[1],x.g[2])}" target="_blank" rel="noopener">${t("nav")} →</a></span></div>${pk(x.g)}${h}</div>`}).join("")}
 const NT=[["medical","🏥"],["water","💧"],["toilet","🚻"],["help","🛟"],["parking","🅿️"]];
 function nearBox(){const rows=NT.map(([ty,ic])=>{const f=AF().filter(x=>x[0]===ty).map(x=>({f:x,d:dist(x[2],x[3])})).sort((a,b)=>a.d-b.d)[0];if(!f)return"";const x=f.f;return `<div class="row" style="padding:6px 0;border-top:1px solid var(--bd)"><span>${ic} <b>${esc(x[1])}</b><div class="note" style="margin:0">${t(ty==="help"?"helpd":ty)} · ${fd(f.d)} · ${Math.round(f.d*12)+1} ${t("min")}</div></span><span><a class="nav" href="#" onclick="route(${x[2]},${x[3]});return false">${t("rt")}</a> · <a class="nav" href="${nav(x[2],x[3])}" target="_blank" rel="noopener">${t("nav")} →</a></span></div>`}).join("");return `<div class="card"><div class="row"><b>${t("nrst")}</b><button class="chip" onclick="geo()">📍 ${t("loc")}</button></div><div class="note">Loaded nearby: ${NT.map(([ty,ic])=>ic+" "+AF().filter(x=>x[0]===ty).length).join(" · ")}</div>${HAVE?"":`<div class="note">${t("noloc")}</div>`}${rows}</div>`}
@@ -329,7 +332,7 @@ return nearBox()+`<div class="card"><b>${t("sos")}</b><div>${med?`${esc(med.f[1]
 `<input id="fq" type="search" class="inp" style="margin:8px 0" placeholder="${t("fqp")}" value="${esc(FQ)}" oninput="FQ=this.value;draw();fqf()"><div class="chips">${ty.map(k=>`<button class="chip ${flt===key(k)?"on":""}" onclick="flt='${key(k)}';draw()">${t(k)}</button>`).join("")}</div>`+map()+`<div class="note">${msg}</div>`+l.map(x=>`<div class="card"><div class="row"><b>${esc(x.f[1])}</b><span class="note" style="margin:0">${fd(x.d)} · ${Math.round(x.d*12)+1} ${t("min")}</span></div><div class="note" style="margin:0">${x.f[8]?esc(x.f[8])+" · ":""}${x.f[7]?esc(x.f[7]):""}</div><div class="row note"><span>${srcl(x.f)}</span><span><a class="nav" href="#" onclick="route(${x.f[2]},${x.f[3]});return false">${t("rt")}</a> · <a class="nav" href="${nav(x.f[2],x.f[3])}" target="_blank" rel="noopener">${t("nav")} →</a></span></div></div>`).join("")}
 function crowd(){const a=status(sel);return (navigator.onLine?"":livebanner())+`<div class="card"><div class="note" style="margin:0 0 6px">${t("rep")}</div><select onchange="sel=+this.value;draw()">${G.map((g,i)=>`<option value="${i}" ${i===sel?"selected":""}>${g[0]}</option>`).join("")}</select><div class="row" style="margin-top:8px"><span>${t("ghat")}: <b>${G[sel][0]}</b></span><span class="pill ${cls(a)}">${lbl(a)}</span></div><div class="lvl"><button style="background:var(--g)" onclick="rep(1)">${t("low")}</button><button style="background:var(--a)" onclick="rep(2)">${t("med")}</button><button style="background:var(--r)" onclick="rep(3)">${t("high")}</button></div><div class="note">${msg||t("st")}</div></div>`+G.map((g,i)=>`<div class="card row" style="border-left:6px solid ${col(cls(status(i)))}"><b>${i+1}. ${g[0]}</b><span class="pill ${cls(status(i))}">${lbl(status(i))}</span></div>`).join("")+`<button class="btn" onclick="R=[];save();location.reload()">${t("reset")}</button>`}
 function rep(l){if(!navigator.onLine){msg=t("livereq");draw();return}const r={g:sel,l,t:Date.now(),w:1};if(DB){DB.collection("reports").add(r)}else{R.push(r);save()}msg=t("rs");draw()}
-function geo(){if(!navigator.geolocation){msg=t("locfail");draw();return}navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};HAVE=true;msg="";RT=null;loadOSM(me.lat,me.lng,3000);draw()},()=>{msg=t("locfail")+" (Turn on phone Location, allow it for this site, and wait up to 30 seconds outdoors.)";draw()},{enableHighAccuracy:true,timeout:30000,maximumAge:60000})}
+function geo(){if(!navigator.geolocation){msg=t("locfail");draw();return}navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};HAVE=true;window.PGNav&&PGNav.noteFix(p);msg="";RT=null;loadOSM(me.lat,me.lng,3000);draw()},()=>{msg=t("locfail")+" (Turn on phone Location, allow it for this site, and wait up to 30 seconds outdoors.)";draw()},{enableHighAccuracy:true,timeout:30000,maximumAge:60000})}
 let IJ={ty:0,ok:1,n:1,note:"",pos:null,acc:0,m:""},C=[];
 try{C=JSON.parse(localStorage.getItem("pgi")||"[]")}catch(e){C=[]}
 const TY=["Fall or fracture","Heat or fainting","Drowning or water","Chest pain","Crowd injury","Other"];
@@ -417,6 +420,18 @@ if(e.key==='Escape')close();if(e.key==='ArrowLeft')show(i-1);if(e.key==='ArrowRi
 })();
 </script>
 <script>
+/* offline navigation: connect nav/offline-nav.js to this page's state */
+if(window.PGNav){const H=PGNav.hooks;
+H.getMe=()=>({lat:me.lat,lng:me.lng,have:HAVE});
+H.setMe=(la,ln)=>{me={lat:la,lng:ln};HAVE=true};
+H.draw=()=>draw();
+H.route=(la,ln,fa,fo,m)=>route(la,ln,fa,fo,m);
+H.setRT=g=>{RT=g};
+H.setGhats=l=>{if(DS!=="official")G=l};
+H.ghatColor=i=>getComputedStyle(document.documentElement).getPropertyValue("--"+cls(status(i))).trim()||"#999";
+H.ghatLabel=i=>lbl(status(i))}
+</script>
+<script>
 if('serviceWorker' in navigator){window.addEventListener('load',function(){
  navigator.serviceWorker.register('sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(){
   try{if(!localStorage.getItem('pg_sw_ok')){localStorage.setItem('pg_sw_ok','1');
@@ -425,5 +440,120 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){
    document.body.appendChild(d);setTimeout(function(){d.remove()},3500);}}catch(e){}
  }).catch(function(){});
 });}
+</script>
+<style>
+#va{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:8px}
+#va button{width:56px;height:56px;border-radius:50%;border:2px solid #fff;background:var(--ac);color:#fff;font-size:24px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#va span{background:var(--card);color:var(--tx);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}#va span:empty{display:none}
+#va[data-s=listening] button{animation:vap 1.2s infinite}#va[data-s=thinking] button{animation:vap .5s infinite}#va[data-s=speaking] button{animation:vap .8s infinite alternate}
+@keyframes vap{50%{transform:scale(1.12);box-shadow:0 0 0 10px rgba(217,119,6,.25)}}
+@media(prefers-reduced-motion:reduce){#va button{animation:none!important}}
+.va-hl{outline:4px solid var(--gold,#e0a100);outline-offset:2px}
+</style>
+<div id="va"><span aria-live="polite"></span><button type="button" aria-label="Voice assistant">🎤</button></div>
+<script>
+(function(){
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,TTS=window.speechSynthesis,box=document.getElementById("va"),st=box.querySelector("span");
+const LOC={en:"en-IN",te:"te-IN",hi:"hi-IN",ta:"ta-IN",or:"or-IN",kn:"kn-IN",ml:"ml-IN",ur:"ur-IN",gu:"gu-IN",pa:"pa-IN",mr:"mr-IN"};
+/* order: greet, not understood, nearest {n} {d}, none found, no location, crowd {g} {l}, sample-data warning, showing {s}, listening, thinking, speaking */
+const M={
+en:["Namaste. How can I help? Ask for a ghat, medical camp, water, toilet, parking or crowd.","Sorry, I did not understand. Please say it again.","The nearest {s} is {n}, {d} away.","I have no data for that.","I could not get your location. I am showing the list.","Crowd at {g}: {l}.","This is sample or unverified data.","Showing {s}.","Listening","Thinking","Speaking"],
+te:["నమస్కారం. నేను ఎలా సహాయపడగలను? ఘాట్, వైద్య శిబిరం, నీరు, మరుగుదొడ్లు, పార్కింగ్ లేదా రద్దీ గురించి అడగండి.","క్షమించండి, అర్థం కాలేదు. మళ్ళీ చెప్పండి.","సమీప {s}: {n}, దూరం {d}.","ఆ సమాచారం లేదు.","మీ స్థానం దొరకలేదు. జాబితా చూపిస్తున్నాను.","{g} వద్ద రద్దీ: {l}.","ఇది నమూనా లేదా ధృవీకరించని సమాచారం.","{s} చూపిస్తున్నాను.","వింటున్నాను","ఆలోచిస్తున్నాను","చెబుతున్నాను"],
+hi:["नमस्ते। मैं कैसे मदद करूँ? घाट, मेडिकल कैंप, पानी, शौचालय, पार्किंग या भीड़ के बारे में पूछिए।","माफ़ कीजिए, समझ नहीं आया। फिर से बोलिए।","सबसे नज़दीकी {s}: {n}, दूरी {d}।","इसकी जानकारी नहीं है।","आपकी लोकेशन नहीं मिली। सूची दिखा रहा हूँ।","{g} पर भीड़: {l}।","यह नमूना या अपुष्ट जानकारी है।","{s} दिखा रहा हूँ।","सुन रहा हूँ","सोच रहा हूँ","बोल रहा हूँ"],
+ta:["வணக்கம். எப்படி உதவலாம்? படித்துறை, மருத்துவ முகாம், குடிநீர், கழிப்பறை, பார்க்கிங் அல்லது கூட்டம் பற்றி கேளுங்கள்.","மன்னிக்கவும், புரியவில்லை. மீண்டும் சொல்லுங்கள்.","அருகிலுள்ள {s}: {n}, தூரம் {d}.","அதற்கான தகவல் இல்லை.","உங்கள் இருப்பிடம் கிடைக்கவில்லை. பட்டியலைக் காட்டுகிறேன்.","{g} கூட்டம்: {l}.","இது மாதிரி அல்லது சரிபார்க்கப்படாத தகவல்.","{s} காட்டுகிறேன்.","கேட்கிறேன்","யோசிக்கிறேன்","பேசுகிறேன்"],
+or:["ନମସ୍କାର। ମୁଁ କିପରି ସାହାଯ୍ୟ କରିବି? ଘାଟ, ମେଡିକାଲ କ୍ୟାମ୍ପ, ପାଣି, ଶୌଚାଳୟ, ପାର୍କିଂ କିମ୍ବା ଭିଡ଼ ବିଷୟରେ ପଚାରନ୍ତୁ।","କ୍ଷମା କରନ୍ତୁ, ବୁଝିପାରିଲି ନାହିଁ। ପୁଣି କୁହନ୍ତୁ।","ନିକଟତମ {s}: {n}, ଦୂରତା {d}।","ସେ ବିଷୟରେ ତଥ୍ୟ ନାହିଁ।","ଆପଣଙ୍କ ସ୍ଥାନ ମିଳିଲା ନାହିଁ। ତାଲିକା ଦେଖାଉଛି।","{g} ରେ ଭିଡ଼: {l}।","ଏହା ନମୁନା କିମ୍ବା ଯାଞ୍ଚ ହୋଇନଥିବା ତଥ୍ୟ।","{s} ଦେଖାଉଛି।","ଶୁଣୁଛି","ଭାବୁଛି","କହୁଛି"],
+kn:["ನಮಸ್ಕಾರ. ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ? ಘಾಟ್, ವೈದ್ಯಕೀಯ ಶಿಬಿರ, ನೀರು, ಶೌಚಾಲಯ, ಪಾರ್ಕಿಂಗ್ ಅಥವಾ ಜನಸಂದಣಿ ಬಗ್ಗೆ ಕೇಳಿ.","ಕ್ಷಮಿಸಿ, ಅರ್ಥವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಹೇಳಿ.","ಹತ್ತಿರದ {s}: {n}, ದೂರ {d}.","ಅದರ ಮಾಹಿತಿ ಇಲ್ಲ.","ನಿಮ್ಮ ಸ್ಥಳ ಸಿಗಲಿಲ್ಲ. ಪಟ್ಟಿ ತೋರಿಸುತ್ತಿದ್ದೇನೆ.","{g} ಜನಸಂದಣಿ: {l}.","ಇದು ಮಾದರಿ ಅಥವಾ ಪರಿಶೀಲಿಸದ ಮಾಹಿತಿ.","{s} ತೋರಿಸುತ್ತಿದ್ದೇನೆ.","ಕೇಳುತ್ತಿದ್ದೇನೆ","ಯೋಚಿಸುತ್ತಿದ್ದೇನೆ","ಹೇಳುತ್ತಿದ್ದೇನೆ"],
+ml:["നമസ്കാരം. എങ്ങനെ സഹായിക്കണം? ഘാട്ട്, മെഡിക്കൽ ക്യാമ്പ്, വെള്ളം, ശൗചാലയം, പാർക്കിംഗ് അല്ലെങ്കിൽ തിരക്ക് എന്നിവയെക്കുറിച്ച് ചോദിക്കൂ.","ക്ഷമിക്കണം, മനസ്സിലായില്ല. വീണ്ടും പറയൂ.","ഏറ്റവും അടുത്ത {s}: {n}, ദൂരം {d}.","അതിനെക്കുറിച്ച് വിവരമില്ല.","നിങ്ങളുടെ സ്ഥലം ലഭിച്ചില്ല. പട്ടിക കാണിക്കുന്നു.","{g} തിരക്ക്: {l}.","ഇത് സാമ്പിൾ അല്ലെങ്കിൽ സ്ഥിരീകരിക്കാത്ത വിവരമാണ്.","{s} കാണിക്കുന്നു.","കേൾക്കുന്നു","ആലോചിക്കുന്നു","സംസാരിക്കുന്നു"],
+ur:["السلام علیکم۔ میں کیسے مدد کروں؟ گھاٹ، میڈیکل کیمپ، پانی، بیت الخلا، پارکنگ یا بھیڑ کے بارے میں پوچھیں۔","معاف کیجیے، سمجھ نہیں آیا۔ دوبارہ کہیں۔","قریب ترین {s}: {n}، فاصلہ {d}۔","اس کی معلومات نہیں ہیں۔","آپ کا مقام نہیں ملا۔ فہرست دکھا رہا ہوں۔","{g} پر بھیڑ: {l}۔","یہ نمونہ یا غیر تصدیق شدہ معلومات ہیں۔","{s} دکھا رہا ہوں۔","سن رہا ہوں","سوچ رہا ہوں","بول رہا ہوں"],
+gu:["નમસ્તે. હું કેવી રીતે મદદ કરું? ઘાટ, મેડિકલ કેમ્પ, પાણી, શૌચાલય, પાર્કિંગ કે ભીડ વિશે પૂછો.","માફ કરશો, સમજાયું નહીં. ફરી બોલો.","સૌથી નજીકનું {s}: {n}, અંતર {d}.","તેની માહિતી નથી.","તમારું સ્થાન મળ્યું નહીં. યાદી બતાવું છું.","{g} પર ભીડ: {l}.","આ નમૂના અથવા ચકાસ્યા વગરની માહિતી છે.","{s} બતાવું છું.","સાંભળું છું","વિચારું છું","બોલું છું"],
+pa:["ਸਤ ਸ੍ਰੀ ਅਕਾਲ। ਮੈਂ ਕਿਵੇਂ ਮਦਦ ਕਰਾਂ? ਘਾਟ, ਮੈਡੀਕਲ ਕੈਂਪ, ਪਾਣੀ, ਪਖਾਨਾ, ਪਾਰਕਿੰਗ ਜਾਂ ਭੀੜ ਬਾਰੇ ਪੁੱਛੋ।","ਮਾਫ਼ ਕਰਨਾ, ਸਮਝ ਨਹੀਂ ਆਇਆ। ਫਿਰ ਬੋਲੋ।","ਸਭ ਤੋਂ ਨੇੜਲਾ {s}: {n}, ਦੂਰੀ {d}।","ਇਸ ਬਾਰੇ ਜਾਣਕਾਰੀ ਨਹੀਂ ਹੈ।","ਤੁਹਾਡੀ ਲੋਕੇਸ਼ਨ ਨਹੀਂ ਮਿਲੀ। ਸੂਚੀ ਦਿਖਾ ਰਿਹਾ ਹਾਂ।","{g} 'ਤੇ ਭੀੜ: {l}।","ਇਹ ਨਮੂਨਾ ਜਾਂ ਅਣਪੁਸ਼ਟ ਜਾਣਕਾਰੀ ਹੈ।","{s} ਦਿਖਾ ਰਿਹਾ ਹਾਂ।","ਸੁਣ ਰਿਹਾ ਹਾਂ","ਸੋਚ ਰਿਹਾ ਹਾਂ","ਬੋਲ ਰਿਹਾ ਹਾਂ"],
+mr:["नमस्कार. मी कशी मदत करू? घाट, वैद्यकीय शिबिर, पाणी, शौचालय, पार्किंग किंवा गर्दीबद्दल विचारा.","माफ करा, समजले नाही. पुन्हा बोला.","सर्वात जवळचे {s}: {n}, अंतर {d}.","त्याची माहिती नाही.","तुमचे स्थान मिळाले नाही. यादी दाखवत आहे.","{g} येथील गर्दी: {l}.","ही नमुना किंवा पडताळणी न झालेली माहिती आहे.","{s} दाखवत आहे.","ऐकत आहे","विचार करत आहे","बोलत आहे"]};
+/* keywords, all languages together so mixed speech works. Order matters. */
+const K=[
+["inj","injur|accident|ambulance|emergency|hurt|bleed|faint|గాయ|ప్రమాదం|अंबुलेंस|एम्बुलेंस|घायल|चोट|दुर्घटना|जखमी|अपघात|காய|விபத்து|ଆହତ|ଦୁର୍ଘଟଣା|ಗಾಯ|ಅಪಘಾತ|പരിക്ക|അപകടം|زخمی|حادثہ|ایمبولینس|ઘાયલ|અકસ્માત|ਜ਼ਖ਼ਮੀ|ਹਾਦਸਾ"],
+["medical","medical|doctor|hospital|clinic|medicine|వైద్య|మెడికల్|డాక్టర్|ఆసుపత్రి|मेडिकल|डॉक्टर|अस्पताल|चिकित्सा|दवा|वैद्यकीय|रुग्णालय|दवाखाना|மருத்துவ|டாக்டர்|ମେଡିକାଲ|ଡାକ୍ତର|ଚିକିତ୍ସା|ವೈದ್ಯ|ಆಸ್ಪತ್ರೆ|ಡಾಕ್ಟರ್|മെഡിക്കൽ|ഡോക്ടർ|ആശുപത്രി|میڈیکل|ڈاکٹر|ہسپتال|اسپتال|મેડિકલ|ડોક્ટર|હોસ્પિટલ|ਮੈਡੀਕਲ|ਡਾਕਟਰ|ਹਸਪਤਾਲ"],
+["toilet","toilet|washroom|restroom|bathroom|మరుగుదొడ్|టాయిలెట్|शौचालय|टॉयलेट|கழிப்ப|டாய்லெட்|ଶୌଚାଳୟ|ಶೌಚಾಲಯ|ടോയ്|ശൗചാലയ|بیت الخلا|ٹوائلٹ|શૌચાલય|ਪਖਾਨ|ਟਾਇਲਟ"],
+["water","water|drink|నీరు|నీళ్ళు|నీళ్లు|మంచినీ|पानी|पाणी|தண்ணீர்|குடிநீர்|ପାଣି|ನೀರು|വെള്ളം|پانی|પાણી|ਪਾਣੀ"],
+["parking","parking|park |పార్కింగ్|पार्किंग|பார்க்கிங்|ପାର୍କିଂ|ಪಾರ್ಕಿಂಗ್|പാർക്കിംഗ്|پارکنگ|પાર્કિંગ|ਪਾਰਕਿੰਗ"],
+["crowd","crowd|rush|busy|రద్దీ|भीड़|गर्दी|கூட்ட|ଭିଡ଼|ಜನಸಂದಣಿ|തിരക്ക|بھیڑ|رش|ભીડ|ਭੀੜ"],
+["help","help desk|helpdesk|సహాయ కేంద్ర|सहायता केंद्र|मदत केंद्र|உதவி மைய|ସହାୟତା କେନ୍ଦ୍ର|ಸಹಾಯ ಕೇಂದ್ರ|സഹായ കേന്ദ്ര|امدادی مرکز|સહાય કેન્દ્ર|ਸਹਾਇਤਾ ਕੇਂਦਰ"],
+["ghats","ghat|bath|ఘాట్|घाट|படித்துறை|காட்|ଘାଟ|ಘಾಟ್|ഘാട്ട്|گھاٹ|ઘાટ|ਘਾਟ"],
+["home","home|హోమ్|होम|ஹோம்|ହୋମ|ಮುಖಪುಟ|ഹോം|ہوم|હોમ|ਹੋਮ"]];
+let on=false,rec=null,run=0,hl=null,micOK=false;
+const BLOCKED=window.isSecureContext?"Microphone is blocked. Tap the lock icon next to the address bar, allow Microphone, then tap the mic button.":"Voice needs a secure https:// link. This page was opened as a local file, so Chrome cannot allow the microphone. Host the site (for example Firebase Hosting) and open that link.";
+async function micState(){try{if(navigator.permissions&&navigator.permissions.query){const p=await navigator.permissions.query({name:"microphone"});p.onchange=()=>{micOK=p.state==="granted"};return p.state}}catch(e){}return "unknown"}
+/* Asks for the microphone only when Chrome has not already granted it */
+async function ensureMic(){
+ if(micOK)return true;
+ const s=await micState();
+ if(s==="granted"){micOK=true;return true}
+ if(s==="denied")return false;
+ if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+  try{const m=await navigator.mediaDevices.getUserMedia({audio:true});m.getTracks().forEach(t=>t.stop());micOK=true;return true}catch(e){return false}
+ }
+ micOK=true;return true;
+}
+const L=()=>M[lang]?lang:"en";
+const state=i=>{box.dataset.s=["listening","thinking","speaking"][i-8]||"";st.textContent=i?M[L()][i]:""};
+function stop(){on=false;run++;if(rec){try{rec.abort()}catch(e){}rec=null}if(TTS)TTS.cancel();state(0)}
+function say(text,then,forceEn){
+ if(!TTS){stop();st.textContent="Voice not supported here. Open in Chrome.";return}
+ const id=run,vs=TTS.getVoices();let code=forceEn?"en-IN":LOC[L()];
+ const find=c=>vs.find(v=>v.lang.replace("_","-").toLowerCase()===c.toLowerCase())||vs.find(v=>v.lang.toLowerCase().startsWith(c.slice(0,2)));
+ let v=find(code);
+ if(!v&&vs.length&&code!=="en-IN"){code="en-IN";v=find(code);text="This device has no voice for the selected language. Please install it in text to speech settings."}
+ if(TTS.speaking||TTS.pending)TTS.cancel();TTS.resume&&TTS.resume();const u=new SpeechSynthesisUtterance(text);u.lang=code;if(v)u.voice=v;u.rate=.95;
+ let done=false;const end=()=>{if(done||id!==run)return;done=true;clearTimeout(tm);if(then)then();else stop()};
+ const tm=setTimeout(end,4000+text.length*150);u.onend=end;let began=false;u.onstart=()=>{began=true};u.onerror=e=>{if(id!==run||e.error==="interrupted"||e.error==="canceled")return;clearTimeout(tm);if(e.error==="not-allowed"){done=true;st.textContent=text;setTimeout(()=>{if(id!==run)return;if(then)then();else stop()},Math.min(7000,1500+text.length*60));return}stop();st.textContent="Speech failed: "+e.error};setTimeout(()=>{if(id===run&&!done&&!began&&!TTS.speaking){clearTimeout(tm);stop();st.textContent="No sound. Check media volume and open in Chrome."}},3500);state(10);TTS.speak(u);window.__vaU=u;
+}
+function listen(){
+ if(!on)return;
+ if(!SR){say("Voice input is not supported in this browser. Please use Chrome.",null,true);return}
+ if(!micOK){const g=run;ensureMic().then(ok=>{if(g!==run||!on)return;if(ok)listen();else{stop();st.textContent=BLOCKED}});return}
+ const id=run,r=new SR();rec=r;let text="",used=false,failed=false;r.lang=LOC[L()];r.maxAlternatives=1;r.interimResults=true;
+ const use=()=>{if(used||id!==run)return;used=true;try{r.stop()}catch(e){}state(9);answer(text)};
+ const halt=m=>{stop();st.textContent=m};
+ r.onresult=e=>{if(id!==run||used)return;text=Array.from(e.results).map(x=>x[0].transcript).join(" ");if(e.results[e.results.length-1].isFinal)use()};
+ r.onerror=e=>{if(id!==run||used||e.error==="no-speech"||e.error==="aborted")return;failed=true;if(e.error==="not-allowed"||e.error==="service-not-allowed")micOK=false;const m={"not-allowed":"Please allow microphone permission and tap again.","service-not-allowed":"Please allow microphone permission and tap again.","language-not-supported":"Voice input is not available for this language on this device.","network":"Voice recognition needs an internet connection.","audio-capture":"No microphone was found."}[e.error]||"Microphone error.";say(m,()=>halt("Mic: "+e.error),true)};
+ r.onend=()=>{if(used||failed||id!==run)return;if(text)use();else setTimeout(()=>{if(id===run)listen()},300)};
+ state(8);try{r.start()}catch(e){halt("Mic could not start. Tap again.")}
+}
+const reply=text=>say(text,()=>setTimeout(listen,400));
+const fill=(i,o)=>M[L()][i].replace(/\{(\w)\}/g,(_,k)=>o&&o[k]!=null?o[k]:"");
+function show(tb,f){tab=tb;msg="";if(f){flt=f;FQ=""}draw();scrollTo(0,0)}
+function mark(name){if(hl)hl.classList.remove("va-hl");const b=[...document.querySelectorAll("#app .card b")].find(e=>e.textContent.includes(name));hl=b&&b.closest(".card");if(hl){hl.classList.add("va-hl");hl.scrollIntoView({block:"center",behavior:"smooth"})}}
+const locate=()=>new Promise(ok=>{if(HAVE)return ok(true);if(!navigator.geolocation)return ok(false);navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};HAVE=true;window.PGNav&&PGNav.noteFix(p);ok(true)},()=>ok(false),{enableHighAccuracy:true,timeout:15000,maximumAge:60000})});
+function ghatIn(q){
+ const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+ let best=-1,top=0;const h=norm(q);
+ G.forEach((g,i)=>{const full=norm(g[0].split("–")[0]),base=full.replace(/ ?ghat.*$/,"");const sc=h.includes(full)?1000+full.length:base&&h.includes(base==="pushkar"?"pushkar ghat":base)?base.length*2+(full.endsWith("ghat")?1:0):0;if(sc>top){best=i;top=sc}});
+ if(best<0){const m=q.match(/\d+/);if(m&&G[m[0]-1])best=m[0]-1}
+ return best;
+}
+async function answer(heard){
+ const id=run,q=heard.toLowerCase()+" ";if(/^\s*(stop|bye|goodbye|ఆపు|बंद करो|रुको|நிறுத்து|ನಿಲ್ಲಿಸು|നിർത്തൂ|थांब|બંધ કરો|ਬੰਦ ਕਰੋ|بند کرو|ବନ୍ଦ କର)[\s.!।]*$/.test(q)){stop();return}const hit=K.find(k=>k[1].split("|").some(w=>q.includes(w))),g=ghatIn(q);
+ let k=hit&&hit[0];if(g>=0&&(!k||k==="home"))k="ghats";
+ if(!k){reply(fill(1));return}
+ if(k==="home"){show("home");reply(fill(7,{s:t("ttl")}));return}
+ if(k==="inj"){show("inj");reply("108. "+fill(7,{s:t("inj")}));return}
+ if(k==="crowd"){if(g>=0)sel=g;show("crowd");const a=status(sel);reply(fill(5,{g:G[sel][0],l:lbl(a)})+(!DB&&a!=null?" "+fill(6):""));return}
+ if(k==="ghats"&&g>=0){show("ghats");mark(G[g][0]);const a=status(g);route(G[g][1],G[g][2]);reply(G[g][0]+". "+fill(5,{g:G[g][0],l:lbl(a)})+(DS!=="official"?" "+fill(6):""));return}
+ const have=await locate();if(id!==run)return;
+ const word=t(k==="help"?"helpd":k);
+ const list=(k==="ghats"?G.map(x=>[k,x[0],x[1],x[2]]):AF().filter(f=>f[0]===k)).map(f=>({f,d:dist(f[2],f[3])})).sort((a,b)=>a.d-b.d);
+ if(k==="ghats")show("ghats");else show("help",k);
+ if(!list.length){reply(fill(3));return}
+ if(!have){reply(fill(4));return}
+ const n=list[0].f;mark(n[1]);route(n[2],n[3]);
+ const unsure=k==="ghats"?DS!=="official":n[4]!=="gov"&&n[4]!=="manual";
+ reply(fill(2,{s:word,n:n[1],d:fd(list[0].d)})+(unsure?" "+fill(6):""));
+}
+box.querySelector("button").onclick=()=>{if(on){if(box.dataset.s==="speaking"){run++;TTS.cancel();listen()}else stop();return}on=true;run++;reply(fill(0))};
+if(TTS)TTS.getVoices();
+const oldSetL=window.setL;window.setL=v=>{const was=on;stop();oldSetL(v);if(was){on=true;reply(fill(0))}};
+let resume=false;document.addEventListener("visibilitychange",()=>{if(document.hidden){resume=on;stop()}else if(resume){resume=false;on=true;listen()}});
+/* Auto-listen: start by itself when the microphone is already allowed; ask once if it is not */
+if(SR&&window.isSecureContext){(async()=>{const ok=await ensureMic();if(ok&&!on&&!document.hidden){on=true;run++;listen()}else if(!ok)st.textContent=BLOCKED})()}
+})();
 </script>
 </body></html>
