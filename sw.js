@@ -1,8 +1,9 @@
 /* Pushkaralu Guide service worker: lets the site open with no internet.
    Bump CACHE when you want every phone to refresh its saved copy. */
-const CACHE = 'pushkaralu-v3';
+const CACHE = 'pushkaralu-v4';
 const TILES = 'pushkaralu-tiles';
-const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
+  './dashboard/index.html', './dashboard/admin.html', './dashboard/volunteer.html', './js/firebase.js'];
 const CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
@@ -40,16 +41,21 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // The page itself: network first (so updates arrive), fall back to the saved copy.
+  // Pages: network first (so updates arrive). If the network fails, use the saved copy of THAT page.
+  // A dashboard page never falls back to the pilgrim portal.
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
+      const inDash = url.pathname.indexOf('/dashboard') > -1;
       try {
-        const res = await withTimeout(fetch(req), 4000);
+        const res = await withTimeout(fetch(req), 10000);
         if (res && res.ok) c.put(req, res.clone());
         return res;
       } catch (_) {
-        return (await c.match(req)) || (await c.match('./index.html')) || (await c.match('./')) || Response.error();
+        const hit = await c.match(req);
+        if (hit) return hit;
+        if (inDash) return (await c.match('./dashboard/index.html')) || Response.error();
+        return (await c.match('./index.html')) || (await c.match('./')) || Response.error();
       }
     })());
     return;
@@ -82,5 +88,5 @@ self.addEventListener('fetch', e => {
       return hit || (await refresh) || Response.error();
     })());
   }
-  // Everything else (maps data, routes, Firebase, tiles) goes straight to the network.
+  // Everything else (maps data, routes, Firebase) goes straight to the network.
 });
