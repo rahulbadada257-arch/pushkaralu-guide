@@ -66,6 +66,56 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible
 .card{box-shadow:0 1px 2px rgba(10,61,82,.06)}
 #lmap{height:280px}
 .netbar{padding:8px 10px;margin:6px 0}.netbar .chip{min-height:36px}.chip:disabled{opacity:.5;cursor:not-allowed}
+
+/* ===== Pilgrimage theme (saffron, maroon, gold) ===== */
+:root{--bg:#fff7ea;--card:#fffdf8;--tx:#2b1a10;--mu:#7a5f4d;--bd:#efdcc0;--ac:#c2410c;--deep:#6b1d0c;--gold:#f5a300;--river:#bfe3ea;--land:#f6ecd8}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d130c;--card:#2a1b12;--tx:#fbeedd;--mu:#c9ad93;--bd:#4a3222;--ac:#ffb347;--deep:#3a0f06;--river:#1f4a5c;--land:#2a2016}}
+:root[data-theme="dark"]{--bg:#1d130c;--card:#2a1b12;--tx:#fbeedd;--mu:#c9ad93;--bd:#4a3222;--ac:#ffb347;--deep:#3a0f06;--river:#1f4a5c;--land:#2a2016}
+body{background:var(--bg) radial-gradient(circle at 100% 0,rgba(245,163,0,.10),transparent 40%) no-repeat}
+header{margin:-12px -12px 12px;padding:10px 14px 14px;background:linear-gradient(100deg,#5c1a0a,#b5410c 70%,#e58a00);color:#fff;box-shadow:0 3px 12px rgba(92,26,10,.35)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:7px;background:radial-gradient(circle at 7px 3px,#f5a300 3px,transparent 3.5px) 0 0/14px 7px,radial-gradient(circle at 0 3px,#ff7a1a 3px,transparent 3.5px) 0 0/14px 7px}
+header h1,h1{color:#fff!important;font-size:20px;letter-spacing:.2px}
+header h1::before{content:"🪔 "}
+header select{background:rgba(255,255,255,.95);color:#2b1a10;border:0;border-radius:999px;padding:8px 10px;min-height:40px}
+.hero{background:linear-gradient(165deg,#4a1407 0%,#a63a0b 55%,#e58a00 120%);border-radius:24px;padding:22px 18px 64px;box-shadow:0 10px 24px rgba(107,29,12,.28)}
+.hero::before{content:"";position:absolute;right:-30px;top:-30px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,102,.55),transparent 65%)}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:54px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M0 60V50h40l6-14 6 14h20V38l8-12 8 12v12h30l10-22 10 22h30V40h14l8-18 8 18h14v10h50l10-26 10 26h24l6-14 6 14h40v10z'/%3E%3C/svg%3E")  center/100% 100% no-repeat;opacity:.22;pointer-events:none}
+.hero .wave{background:none;border:0;border-radius:0}
+.hero .when{font-size:32px;text-shadow:0 2px 8px rgba(0,0,0,.3)}
+.hero h2{font-size:19px}
+.go{background:linear-gradient(180deg,#ffc247,#f5a300);box-shadow:0 4px 10px rgba(0,0,0,.25)}
+.stc{background:rgba(255,255,255,.18);backdrop-filter:blur(2px)}
+.tile{background:var(--card);border:1px solid var(--bd);border-radius:20px;box-shadow:0 4px 12px rgba(107,29,12,.08);transition:transform .15s,box-shadow .15s}
+.tile:active,.tile:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(107,29,12,.16)}
+.tile span{background:linear-gradient(135deg,#ffe3b0,#ffc56b);border-radius:50%;width:52px;height:52px;display:flex;align-items:center;justify-content:center}
+.sec-h{color:var(--deep);border-left:5px solid var(--gold);padding-left:10px}
+@media(prefers-color-scheme:dark){.sec-h{color:#ffd99a}}
+:root[data-theme="dark"] .sec-h{color:#ffd99a}
+.card{background:var(--card);border-color:var(--bd);border-radius:16px;box-shadow:0 2px 8px rgba(107,29,12,.07)}
+.tabs{background:var(--card);border-top:2px solid var(--gold);box-shadow:0 -4px 14px rgba(107,29,12,.12)}
+.tab.on{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
+.sos,.sosb{box-shadow:0 4px 10px rgba(211,50,47,.3)}
+.typeb.on{border-color:var(--ac)}
+
+/* ===== Responsive: adapts to phone, tablet and laptop screens ===== */
+html{overflow-x:hidden;-webkit-text-size-adjust:100%}
+header{margin:-12px calc(50% - 50vw) 12px;padding-left:calc(50vw - 50% + 14px);padding-right:calc(50vw - 50% + 14px)}
+.hero .when{font-size:clamp(26px,7vw,34px)}
+@media(max-width:360px){.tab{font-size:10px}.tab i{font-size:19px}.hero{padding:18px 14px 60px}.go,.sosb{padding:12px}}
+@media(min-width:700px){body{max-width:860px;font-size:17px}.tabs{max-width:860px;border-radius:18px 18px 0 0}.grid{grid-template-columns:repeat(4,1fr)}.hero{padding:34px 32px 78px}.hero .when{font-size:46px}.hero h2{font-size:26px}.hero p{font-size:16px}.tile{min-height:130px}#lmap{height:400px}.tab{font-size:13px}.tab i{font-size:24px}}
+@media(min-width:1100px){body{max-width:1080px;font-size:18px}.tabs{max-width:1080px}#lmap{height:480px}.hero .when{font-size:54px}}
+@media(max-height:500px) and (orientation:landscape){.tabs{position:static;transform:none;max-width:none}body{padding-bottom:12px}}
+
+/* ===== Real Godavari photos ===== */
+.hero{background:linear-gradient(180deg,rgba(58,14,4,.62) 0%,rgba(58,14,4,.28) 42%,rgba(40,8,2,.88) 100%),url(images/hero.jpg) center 60%/cover,#6b1d0c;padding-bottom:22px;min-height:340px}
+.hero::after{display:none}
+.hero .wave{display:none}
+.hero .when,.hero h2,.hero p,.hero .cap{text-shadow:0 2px 8px rgba(0,0,0,.55)}
+.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;-webkit-overflow-scrolling:touch}
+.gal figure{position:relative;flex:0 0 78%;max-width:330px;margin:0;border-radius:16px;overflow:hidden;scroll-snap-align:start;border:1px solid var(--bd);box-shadow:0 4px 12px rgba(107,29,12,.15);background:var(--land)}
+.gal img{display:block;width:100%;height:180px;object-fit:cover}
+.gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 10px;color:#fff;font-size:13px;font-weight:600;background:linear-gradient(transparent,rgba(40,8,2,.85))}
+@media(min-width:700px){.hero{min-height:420px;padding-bottom:30px}.gal{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}.gal figure{flex:none;max-width:none}.gal img{height:200px}}
 </style></head><body>
 <header><h1 id="ttl"></h1><select id="lg" onchange="setL(this.value)" style="width:auto" aria-label="Language"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option><option value="ta">தமிழ்</option><option value="or">ଓଡ଼ିଆ</option>
 <option value="kn">ಕನ್ನಡ</option>
@@ -265,6 +315,7 @@ const strip=G.map((g,i)=>`<button class="stc" onclick="${go("crowd")}"><i class=
 const tiles=[["ghats","🧭"],["help","💧"],["crowd","👥"],["inj","🚑"]];
 return `<section class="hero"><svg class="wave" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30Q50 5 100 30T200 30T300 30T400 30V60H0Z" fill="rgba(255,255,255,.08)"/></svg><div class="when">26 Jun – 7 Jul 2027</div><h2>${t("hero")}</h2><p>${t("sub")}</p><div class="cta"><button class="go" onclick="${go("ghats")}">${t("ghats")}</button><a class="sosb" href="tel:108">${t("call")}</a></div><div class="cap">${t("cr")}</div><div class="strip">${strip}</div></section>
 <button class="sos" onclick="${go("inj")};getpos()">🚑 Someone injured? Find nearest hospital</button><div class="grid">${tiles.map(x=>`<button class="tile" onclick="${go(x[0])}"><span style="font-size:28px">${x[1]}</span><b>${t(x[0])}</b></button>`).join("")}</div>
+<div class="sec-h">Glimpses of the Godavari</div><div class="gal"><figure><img src="images/g6.jpg" alt="Godavari arch bridge at sunrise" loading="lazy" decoding="async"><figcaption>Godavari arch bridge at sunrise</figcaption></figure><figure><img src="images/g1.jpg" alt="Ghat steps and temple pavilions" loading="lazy" decoding="async"><figcaption>Ghat steps and temple pavilions</figcaption></figure><figure><img src="images/g4.jpg" alt="Pilgrims and flags along the ghat" loading="lazy" decoding="async"><figcaption>Pilgrims and flags along the ghat</figcaption></figure><figure><img src="images/g3.jpg" alt="Holy dip in the Godavari" loading="lazy" decoding="async"><figcaption>Holy dip in the Godavari</figcaption></figure><figure><img src="images/g2.jpg" alt="Crowds by the river and the bridge" loading="lazy" decoding="async"><figcaption>Crowds by the river and the bridge</figcaption></figure><figure><img src="images/g5.jpg" alt="Evening light on the river" loading="lazy" decoding="async"><figcaption>Evening light on the river</figcaption></figure></div>
 <div class="sec-h">${t("emg")}</div>
 <div class="card"><div><a class="tel" href="tel:108">108 ${t("amb")}</a><a class="tel" href="tel:112">112 ${t("emr")}</a><a class="tel" href="tel:100">100 ${t("pol")}</a><a class="tel" href="tel:101">101 ${t("fir")}</a></div><div class="note">Official Pushkaralu helpline numbers will be added when the organisers publish them.</div></div>
 <div class="sec-h">${t("how")}</div>
