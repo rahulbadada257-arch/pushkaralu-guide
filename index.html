@@ -9,6 +9,9 @@
 <meta name="claude:search" content="A mobile website for pilgrims at the Godavari Pushkaralu 2027, with a home page, safety tips and emergency numbers. It shows ghats on a simple map, finds the nearest water, medical, toilet, help and parking points, and shows each ghat’s crowd level as green, amber or red from volunteer reports. English, Telugu, Hindi, Tamil and Odia. Has an injury report form that captures GPS location and nearest ghat and medical camp. Uses sample data.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a3d52">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#eef4f6;--card:#fff;--tx:#10222c;--mu:#55707d;--bd:#d3e1e7;--ac:#0a6f8c;--g:#1f9254;--a:#e29a00;--r:#d3322f;--u:#8ea1ab;--river:#9fd3e3;--land:#e6efe9;--deep:#0a3d52;--gold:#f5a300;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1a22;--card:#13262f;--tx:#e6f1f5;--mu:#93aab5;--bd:#233a46;--ac:#4cc3e0;--river:#1f4a5c;--land:#142129;--deep:#06222d}}
@@ -218,29 +221,34 @@ function netbar(){const on=navigator.onLine,m=OFF.meta||{};
 function livebanner(){return `<div class="card" style="border-left:6px solid var(--a)"><b>${t("livereq")}</b><div class="note">${t("livenote")}</div></div>`}
 function offSel(k){OFS=OFS===k?null:k;draw()}
 function fqf(){const e=document.getElementById("fq");if(e){e.focus();const n=e.value.length;e.setSelectionRange(n,n)}}
+function bearing(a,b,c,d){const r=Math.PI/180,y=Math.sin((d-b)*r)*Math.cos(c*r),x=Math.cos(a*r)*Math.sin(c*r)-Math.sin(a*r)*Math.cos(c*r)*Math.cos((d-b)*r);return (Math.atan2(y,x)/r+360)%360}
+function dirHTML(la,ln){
+ if(!HAVE)return `<div class="card"><div class="note" style="margin:0 0 8px">Direction needs your location. GPS works without internet.</div><button class="btn" onclick="geo()">\ud83d\udccd Use my location</button></div>`;
+ const d=hav(me.lat,me.lng,la,ln),b=bearing(me.lat,me.lng,la,ln),N=["N","NE","E","SE","S","SW","W","NW"],nm=N[Math.round(b/45)%8],mn=Math.max(1,Math.round(d/4.5*60*1.3));
+ return `<div class="card"><div class="row"><b>\ud83e\udded ${fd(d)} \u00b7 ${nm} (${Math.round(b)}\u00b0)</b><span style="display:inline-block;transform:rotate(${Math.round(b)}deg);font-size:30px;line-height:1">\u2b06\ufe0f</span></div><div class="note">Straight-line direction, not a road route. Map north is up; the red dashed line shows the way, the blue dot is you. About ${mn} min walking.</div><button class="btn" onclick="geo()">\ud83d\udccd Refresh my location</button></div>`}
 function offlineMapHTML(){
  const pts=[];G.forEach((g,i)=>pts.push({k:"g"+i,la:g[1],ln:g[2],n:g[0],gh:1,num:i+1}));
  AF().forEach((f,i)=>pts.push({k:"f"+i,la:f[2],ln:f[3],n:f[1],ty:f[0],src:f[4],f:f}));
  if(!pts.length)return `<div class="note">${t("nodata")}</div>`;
  const W=400,H=300,P=26;
- const la0=Math.min(...pts.map(p=>p.la)),la1=Math.max(...pts.map(p=>p.la)),ln0=Math.min(...pts.map(p=>p.ln)),ln1=Math.max(...pts.map(p=>p.ln));
+ const bp=pts.concat(HAVE?[{la:me.lat,ln:me.lng}]:[]);const la0=Math.min(...bp.map(p=>p.la)),la1=Math.max(...bp.map(p=>p.la)),ln0=Math.min(...bp.map(p=>p.ln)),ln1=Math.max(...bp.map(p=>p.ln));
  const cx=Math.cos(((la0+la1)/2)*Math.PI/180);
  const spanX=Math.max((ln1-ln0)*cx,0.004),spanY=Math.max(la1-la0,0.004);
  const sc=Math.min((W-2*P)/spanX,(H-2*P)/spanY);
  const ox=(W-spanX*sc)/2,oy=(H-spanY*sc)/2;
  const X=p=>ox+(p.ln-ln0)*cx*sc, Y=p=>H-oy-(p.la-la0)*sc;
- let line="";
+ let line="";const _s=pts.find(p=>p.k===OFS);
  if(RT&&RT.coordinates&&RT.coordinates.length)line=`<polyline points="${RT.coordinates.map(c=>X({ln:c[0]})+","+Y({la:c[1]})).join(" ")}" fill="none" stroke="#1a73e8" stroke-width="3" stroke-linejoin="round"${RT.fb?' stroke-dasharray="6 5"':""}/>`;
  const body=pts.map(p=>{
   if(p.gh)return `<g onclick="offSel('${p.k}')" style="cursor:pointer"><rect x="${X(p)-10}" y="${Y(p)-10}" width="20" height="20" rx="5" fill="#0a3d52" stroke="#fff" stroke-width="2"/><text x="${X(p)}" y="${Y(p)+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${p.num}</text></g>`;
   const c=(SYM[p.ty]||["","#607080"])[1];const big=OFS===p.k;
   return `<g onclick="offSel('${p.k}')" style="cursor:pointer"><circle cx="${X(p)}" cy="${Y(p)}" r="${big?9:6}" fill="${c}" stroke="#fff" stroke-width="2"${p.src==="manual"?' stroke-dasharray="3 2"':""}/></g>`}).join("");
- const svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t("offmap")}"><rect width="${W}" height="${H}" fill="var(--land)"/>${line}${body}</svg>`;
+ const svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t("offmap")}"><rect width="${W}" height="${H}" fill="var(--land)"/>${line}${(HAVE&&_s)?`<line x1="${X({ln:me.lng})}" y1="${Y({la:me.lat})}" x2="${X(_s)}" y2="${Y(_s)}" stroke="#e11d48" stroke-width="3" stroke-dasharray="7 5"/>`:""}${body}${HAVE?`<g><circle cx="${X({ln:me.lng})}" cy="${Y({la:me.lat})}" r="13" fill="#1a73e8" fill-opacity=".25"/><circle cx="${X({ln:me.lng})}" cy="${Y({la:me.lat})}" r="7" fill="#1a73e8" stroke="#fff" stroke-width="3"/></g>`:""}</svg>`;
  const sel=pts.find(p=>p.k===OFS);let det="";
  if(sel&&sel.gh)det=`<div class="card"><b>${sel.num}. ${esc(sel.n)}</b><div class="note">${sel.la.toFixed(5)}, ${sel.ln.toFixed(5)}</div></div>`;
  else if(sel){const f=sel.f,sr=ROUTES.filter(r=>Math.abs(r.fla-f[2])<1e-5&&Math.abs(r.fln-f[3])<1e-5);
   det=`<div class="card"><div class="row"><b>${SYM[f[0]]?SYM[f[0]][0]:""} ${esc(f[1])}</b><span class="pill ${f[4]==="manual"?"a":"g"}">${t(f[0]==="help"?"helpd":f[0])}</span></div><div class="note">${f[8]?esc(f[8])+" · ":""}${f[7]?esc(f[7]):""}</div><div class="note">${srcl(f)} · ${f[2].toFixed(5)}, ${f[3].toFixed(5)}</div><div class="row"><a class="nav" href="#" onclick="route(${f[2]},${f[3]});return false">${t("rt")}</a><span class="note" style="margin:0">${sr.length?t("savedroute")+" · "+esc(sr[0].gn):t("norouteoff")}</span></div></div>`}
- return `<div class="note" style="margin:6px 0 2px">${t("offmap")}</div>${svg}${det}`}
+ return `<div class="note" style="margin:6px 0 2px">${t("offmap")}</div>${svg}${det}${sel?dirHTML(sel.la,sel.ln):`<div class="note">Tap a ghat or a point to see its direction from you.</div>`}`}
 function map(){return (navigator.onLine?'<div id="lmap"></div>':offlineMapHTML())+legendHTML()}
 /* PASTE YOUR FIREBASE CONFIG HERE (Firebase console > Project settings > Your apps > Web) */
 const firebaseConfig={apiKey:"AIzaSyDubQdKKO_NATLvkYcBIdxpalZo15yfDrM",authDomain:"godavari-pushkaralu-guide-2.firebaseapp.com",projectId:"godavari-pushkaralu-guide-2",storageBucket:"godavari-pushkaralu-guide-2.firebasestorage.app",messagingSenderId:"423579810950",appId:"1:423579810950:web:f4b9c70d69c02845476507"};
@@ -306,7 +314,7 @@ return nearBox()+`<div class="card"><b>${t("sos")}</b><div>${med?`${esc(med.f[1]
 `<input id="fq" type="search" class="inp" style="margin:8px 0" placeholder="${t("fqp")}" value="${esc(FQ)}" oninput="FQ=this.value;draw();fqf()"><div class="chips">${ty.map(k=>`<button class="chip ${flt===key(k)?"on":""}" onclick="flt='${key(k)}';draw()">${t(k)}</button>`).join("")}</div>`+map()+`<div class="note">${msg}</div>`+l.map(x=>`<div class="card"><div class="row"><b>${esc(x.f[1])}</b><span class="note" style="margin:0">${fd(x.d)} · ${Math.round(x.d*12)+1} ${t("min")}</span></div><div class="note" style="margin:0">${x.f[8]?esc(x.f[8])+" · ":""}${x.f[7]?esc(x.f[7]):""}</div><div class="row note"><span>${srcl(x.f)}</span><span><a class="nav" href="#" onclick="route(${x.f[2]},${x.f[3]});return false">${t("rt")}</a> · <a class="nav" href="${nav(x.f[2],x.f[3])}" target="_blank" rel="noopener">${t("nav")} →</a></span></div></div>`).join("")}
 function crowd(){const a=status(sel);return (navigator.onLine?"":livebanner())+`<div class="card"><div class="note" style="margin:0 0 6px">${t("rep")}</div><select onchange="sel=+this.value;draw()">${G.map((g,i)=>`<option value="${i}" ${i===sel?"selected":""}>${g[0]}</option>`).join("")}</select><div class="row" style="margin-top:8px"><span>${t("ghat")}: <b>${G[sel][0]}</b></span><span class="pill ${cls(a)}">${lbl(a)}</span></div><div class="lvl"><button style="background:var(--g)" onclick="rep(1)">${t("low")}</button><button style="background:var(--a)" onclick="rep(2)">${t("med")}</button><button style="background:var(--r)" onclick="rep(3)">${t("high")}</button></div><div class="note">${msg||t("st")}</div></div>`+G.map((g,i)=>`<div class="card row" style="border-left:6px solid ${col(cls(status(i)))}"><b>${i+1}. ${g[0]}</b><span class="pill ${cls(status(i))}">${lbl(status(i))}</span></div>`).join("")+`<button class="btn" onclick="R=[];save();location.reload()">${t("reset")}</button>`}
 function rep(l){if(!navigator.onLine){msg=t("livereq");draw();return}const r={g:sel,l,t:Date.now(),w:1};if(DB){DB.collection("reports").add(r)}else{R.push(r);save()}msg=t("rs");draw()}
-function geo(){if(!navigator.geolocation){msg=t("locfail");draw();return}navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};HAVE=true;msg="";RT=null;loadOSM(me.lat,me.lng,3000);draw()},()=>{msg=t("locfail");draw()},{timeout:6000})}
+function geo(){if(!navigator.geolocation){msg=t("locfail");draw();return}navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude};HAVE=true;msg="";RT=null;loadOSM(me.lat,me.lng,3000);draw()},()=>{msg=t("locfail")+" (Turn on phone Location, allow it for this site, and wait up to 30 seconds outdoors.)";draw()},{enableHighAccuracy:true,timeout:30000,maximumAge:60000})}
 let IJ={ty:0,ok:1,n:1,note:"",pos:null,acc:0,m:""},C=[];
 try{C=JSON.parse(localStorage.getItem("pgi")||"[]")}catch(e){C=[]}
 const TY=["Fall or fracture","Heat or fainting","Drowning or water","Chest pain","Crowd injury","Other"];
@@ -392,5 +400,15 @@ else if(t!==im){close();}
 document.addEventListener('keydown',function(e){if(!lb.classList.contains('on'))return;
 if(e.key==='Escape')close();if(e.key==='ArrowLeft')show(i-1);if(e.key==='ArrowRight')show(i+1);});
 })();
+</script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',function(){
+ navigator.serviceWorker.register('sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(){
+  try{if(!localStorage.getItem('pg_sw_ok')){localStorage.setItem('pg_sw_ok','1');
+   var d=document.createElement('div');d.textContent='\u2713 Saved for offline use';
+   d.style.cssText='position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#0a3d52;color:#fff;padding:10px 16px;border-radius:20px;font:600 14px sans-serif;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,.3)';
+   document.body.appendChild(d);setTimeout(function(){d.remove()},3500);}}catch(e){}
+ }).catch(function(){});
+});}
 </script>
 </body></html>
