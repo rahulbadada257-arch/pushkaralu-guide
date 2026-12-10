@@ -1,6 +1,6 @@
 /* sw.js - service worker for the Pushkaralu Guide: keeps the app, map data and Leaflet available offline.
    Bump VER whenever you change any cached file so phones pick up the new version. */
-const VER = 'pg-v1';
+const VER = 'pg-v2';
 const SHELL = ['./', 'index.html', 'nav/engine.js', 'nav/offline-nav.js', 'data/godavari_ghats.geojson', 'data/roads.json', 'manifest.json', 'icon-192.png'];
 const CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
