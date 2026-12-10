@@ -31,7 +31,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:8px}h1{
 .sos{width:100%;background:var(--r);color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:700;cursor:pointer;margin:6px 0}
 .lvl{display:flex;gap:8px;margin-top:8px}.lvl button{flex:1;border:0;border-radius:10px;padding:14px 4px;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 a.nav{color:var(--ac);font-weight:600;text-decoration:none}
-svg{width:100%;height:auto;border:1px solid var(--bd);border-radius:12px;background:var(--land)}
+svg:where(:not(.leaflet-zoom-animated)){width:100%;height:auto;border:1px solid var(--bd);border-radius:12px;background:var(--land)}
 select,textarea{width:100%;padding:9px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 #lmap{height:300px;width:100%;border:1px solid var(--bd);border-radius:12px;z-index:0}.hero{background:linear-gradient(135deg,#0b6e8a,#1f9d8a);color:#fff;border-radius:16px;padding:18px;margin:8px 0}.hero h2{margin:0 0 6px;font-size:21px}.hero p{margin:0 0 12px}.hero .btn{color:#0b3d4d;background:#fff;border:0;font-weight:700}
