@@ -58,7 +58,8 @@ main{padding:8px}
 <details class="card"><summary>Add a pin (tap the map first)</summary><select id="type"><option value="help">Help desk</option><option value="medical">Medical</option><option value="water">Water</option><option value="toilet">Toilet</option><option value="police">Police</option><option value="parking">Parking</option><option value="other">Other</option></select>
 <input id="name" placeholder="Name"> <button id="add">Add pin</button></details></div>
 <div class="side"><div class="card"><b>Ghat status</b><div id="donut"><span id="total">0</span></div><div id="legend"></div></div><div class="card"><b>Crowd level by ghat</b><div id="cols"></div></div></div>
-</div></section>
+</div><div id="crowd-ai-mount"></div>
+</section>
 <section id="tab-ghats" hidden><input id="search" placeholder="Search ghats or pins"><div id="ghats"></div></section>
 <section id="tab-reports" hidden><div id="reports"></div></section>
 <section id="tab-admin" hidden><div id="vols"></div></section>
@@ -212,5 +213,5 @@ function draw(){
   if(role==="admin")renderVols();
   filter();
 }
-</script>
+</script><script src="crowd-ai.js"></script>
 </body></html>
