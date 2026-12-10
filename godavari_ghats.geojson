@@ -1,0 +1,118 @@
+{
+  "type": "FeatureCollection",
+  "name": "godavari_ghats_rajamahendravaram",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Kotilingala Ghat Extension 1 – Chinthalamma",
+        "category": "Godavari Ghat"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          81.769889,
+          17.018056
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Pushkar Ghat Extension",
+        "category": "Godavari Ghat"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          81.767083,
+          17.008278
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Pushkar Ghat",
+        "category": "Godavari Ghat"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          81.767028,
+          17.006722
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Markandeya Ghat",
+        "category": "Godavari Ghat"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          81.767278,
+          17.002389
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Vigram Ghat",
+        "category": "Godavari Ghat"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          81.769722,
+          16.996111
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Kumari Talkies Sand Ramp Ghat",
+        "category": "Godavari Ghat"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          81.770806,
+          16.994583
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Visweswara Ghat",
+        "category": "Godavari Ghat"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          81.772861,
+          16.991972
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Subbayamma Ghat",
+        "category": "Godavari Ghat"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          81.781417,
+          16.980917
+        ]
+      }
+    }
+  ]
+}
