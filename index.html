@@ -268,6 +268,7 @@ let DB=null,AUTH=null;try{if(typeof firebase!=="undefined"&&firebaseConfig.apiKe
 /* Volunteer login state. Permissions are enforced by Firestore rules on the server; this only controls what the page shows. */
 let VOL=false,VUSER="",LG={u:"",p:"",m:"",busy:0};
 function authInit(){if(!AUTH||!DB)return;AUTH.onAuthStateChanged(async u=>{VOL=false;VUSER="";if(u){try{VOL=(await DB.collection("volunteers").doc(u.uid).get()).exists}catch(e){VOL=false}
+if(!VOL){try{const ud=await DB.collection("users").doc(u.uid).get();VOL=ud.exists&&ud.data().active!==false&&["admin","volunteer"].includes(ud.data().role)}catch(e){}}
 if(VOL){VUSER=(u.email||"").split("@")[0];LG.m="";LG.p=""}else{LG.m=t("vnotauth");try{await AUTH.signOut()}catch(e){}}}
 LG.busy=0;if(tab==="add")draw()})}
 function vLogin(){const u=LG.u.trim().toLowerCase().replace(/[^a-z0-9._-]/g,""),p=LG.p;if(!AUTH){LG.m=t("vnoauth");draw();return}
