@@ -135,7 +135,7 @@ header{margin:-12px calc(50% - 50vw) 12px;padding-left:calc(50vw - 50% + 14px);p
 <option value="ur">اردو</option>
 <option value="gu">ગુજરાતી</option>
 <option value="pa">ਪੰਜਾਬੀ</option>
-<option value="mr">मराठी</option></select></header>
+<option value="mr">मराठी</option></select><a class="btn" href="control/" style="text-decoration:none;white-space:nowrap">Staff login</a></header>
 <div class="note" id="demo"></div>
 <div id="net"></div>
 <div class="tabs" id="tabs"></div>
@@ -386,7 +386,7 @@ ADD={...ADD0,m:t("svd")};draw()}
 function delAdd(id){if(!VOL)return;if(DB){DB.collection("facilities").doc(String(id)).delete()}else{MR=MR.filter(x=>String(x.id)!==String(id));saveMR();draw()}}
 function loginCard(){return `<div class="sec-h">${t("vtitle")}</div><div class="note">${t("vsub")}</div><div class="card"><div class="lbl">${t("vuser")}</div><input class="inp" autocomplete="username" autocapitalize="none" value="${esc(LG.u)}" oninput="LG.u=this.value" onkeydown="if(event.key==='Enter')vLogin()"><div class="lbl">${t("vpass")}</div><input class="inp" type="password" autocomplete="current-password" value="${esc(LG.p)}" oninput="LG.p=this.value" onkeydown="if(event.key==='Enter')vLogin()"><button class="sos" style="background:var(--ac)" ${LG.busy?"disabled":""} onclick="vLogin()">${t("vlogin")}</button><div class="note" role="alert" style="color:var(--r)">${esc(LG.m)}</div></div>`}
 function pubList(){return `<div class="sec-h">${t("listh")} (${MR.length})</div>`+(MR.length?MR.map(x=>{const y=SYM[x.type]||["•","#607080"];return `<div class="card" style="border-left:6px solid ${y[1]}"><div class="row"><b>${y[0]} ${esc(x.name)}</b><span class="pill ${x.st==="Working"?"g":x.st==="Closed"?"r":"a"}">${esc(x.st)}</span></div><div class="note">${t(x.type==="help"?"helpd":x.type)} · ${esc(x.area||"—")} · ${(+x.lat).toFixed(5)}, ${(+x.lng).toFixed(5)}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:""}<a class="nav" href="${nav(x.lat,x.lng)}" target="_blank" rel="noopener">${t("nav")} →</a></div>`}).join(""):`<div class="note">${t("none")}</div>`)}
-function addTab(){if(!VOL)return loginCard()+pubList();return `<div class="card row"><span class="note" style="margin:0">✔ ${t("vas")} <b>${esc(VUSER)}</b></span><button class="chip" onclick="vLogout()">${t("vlogout")}</button></div>`+addTab0()}
+function addTab(){if(!VOL)return loginCard()+pubList();return `<div class="card row"><span class="note" style="margin:0">✔ ${t("vas")} <b>${esc(VUSER)}</b></span><span><a class="chip" href="control/" style="text-decoration:none">Control room</a> <button class="chip" onclick="vLogout()">${t("vlogout")}</button></span></div>`+addTab0()}
 function addGPS(){ADD.m=t("findg");draw();if(!navigator.geolocation){ADD.m=t("gpsno");draw();return}navigator.geolocation.getCurrentPosition(p=>{ADD.lat=+p.coords.latitude.toFixed(6);ADD.lng=+p.coords.longitude.toFixed(6);ADD.m=t("gpsok");draw()},()=>{ADD.m=t("gpsno");draw()},{enableHighAccuracy:true,timeout:10000})}
 function listen(){if(!DB)return;
 DB.collection("facilities").onSnapshot(s=>{MR=s.docs.map(d=>({...d.data(),id:d.id}));if(tab!=="add")draw()});
